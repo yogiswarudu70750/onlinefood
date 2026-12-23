@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}VoltBite — Next-Gen Online Food Delivery Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-auth="{{ '1' if current_user else '0' }}" data-role="{{ current_user.role if current_user else 'guest' }}">
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand-mark">
+        <span class="brand-icon">⚡</span>
+        <span class="brand-text">Volt<span>Bite</span></span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="{{ url_for('index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}">Discover</a>
+        {% if current_user %}
+          <a href="{{ url_for('orders_page') }}" class="nav-link {% if request.path.startswith('/orders') %}active{% endif %}">Orders</a>
+          {% if current_user.role in ['restaurant', 'admin'] %}
+            <a href="{{ url_for('kitchen_page') }}" class="nav-link {% if request.path.startswith('/kitchen') %}active{% endif %}">Kitchen</a>
+          {% endif %}
+          {% if current_user.role in ['rider', 'admin'] %}
+            <a href="{{ url_for('rider_page') }}" class="nav-link {% if request.path.startswith('/rider') %}active{% endif %}">Rider</a>
+          {% endif %}
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_page') }}" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}">Admin Ops</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        <span class="mode-pill {{ 'aws' if app_mode == 'aws' else 'local' }}" title="Active Data Layer Mode">
+          <span class="mode-dot"></span>
+          {{ 'AWS DynamoDB' if app_mode == 'aws' else 'Local Demo Mode' }}
+        </span>
+
+        <button class="icon-btn" id="notifToggleBtn" title="SNS Notifications Feed" aria-label="Notifications">
+          🔔
+          <span class="count-badge" id="notifBadge" style="display:none;">0</span>
+        </button>
+
+        <a href="{{ url_for('checkout_page') }}" class="icon-btn" title="Cart & Checkout" aria-label="Cart">
+          🛒
+          <span class="count-badge" data-cart-badge style="display:none;">0</span>
+        </a>
+
+        {% if current_user %}
+          <span class="user-chip" title="{{ current_user.email }} ({{ current_user.role }})">
+            <span class="avatar-circle">{{ current_user.full_name[:1].upper() }}</span>
+            <span>{{ current_user.full_name.split(' ')[0] }}</span>
+          </span>
+          <button class="btn btn-outline btn-sm" id="logoutBtn">Sign out</button>
+        {% else %}
+          <a href="{{ url_for('auth_page') }}" class="btn btn-dark btn-sm">Sign in</a>
+        {% endif %}
+
+        <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <div class="brand-mark" style="color:#fff;">
+            <span class="brand-icon">⚡</span>
+            <span class="brand-text">Volt<span>Bite</span></span>
+          </div>
+          <p class="small" style="max-width:360px; color:rgba(255,255,255,0.65); margin-top:10px;">
+            Next-Gen Online Food Delivery Platform engineered with Python Flask, Boto3, Amazon DynamoDB, Amazon SNS, IAM Instance Profiles, and EC2 hosting.
+          </p>
+        </div>
+        <div class="flex-gap">
+          <a href="{{ url_for('index') }}" class="small">Restaurants</a>
+          <a href="{{ url_for('checkout_page') }}" class="small">Checkout</a>
+          <a href="{{ url_for('auth_page') }}" class="small">Role Switch / Sign In</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 VoltBite Cloud Platform · Least-Privilege IAM Architecture</span>
+        <span>Region: {{ app_region }} · Mode: {{ app_mode|upper }} · SNS: {{ sns_status|upper }}</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Live SNS Notifications Drawer -->
+  <div class="drawer-backdrop" id="notifBackdrop"></div>
+  <aside class="drawer" id="notifDrawer" aria-label="Live SNS Notifications">
+    <div class="drawer-head">
+      <div>
+        <h3 style="margin:0; font-size:1.05rem;">Live SNS Notifications</h3>
+        <div class="small muted">Real-time order event audit stream</div>
+      </div>
+      <button class="icon-btn" id="notifCloseBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="notifDrawerBody">
+      <p class="muted small">Loading notification stream…</p>
+    </div>
+  </aside>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

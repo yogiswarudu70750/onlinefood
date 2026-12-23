@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Rider Dispatch Console — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <div class="flex-gap mb-2">
+        <span class="badge badge-cloud">Delivery Rider Role</span>
+        <span class="live-indicator"><span class="mode-dot"></span> Dispatch Sync (5s)</span>
+      </div>
+      <h1 class="page-title">Rider Dispatch Console</h1>
+      <p class="page-subtitle">Claim ready pickups, advance live delivery milestones, and track your earnings.</p>
+    </div>
+    <button class="btn btn-success" id="dutyToggleBtn">Loading duty status…</button>
+  </div>
+
+  <div class="kpi-grid" id="riderKpis"></div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-rtab="active">Active Deliveries</button>
+    <button class="tab-btn" data-rtab="pool">Available Pickups</button>
+    <button class="tab-btn" data-rtab="completed">Completed History</button>
+  </div>
+
+  <div class="tab-pane active" id="rpane-active"><div id="activeList"></div></div>
+  <div class="tab-pane" id="rpane-pool"><div id="poolList"></div></div>
+  <div class="tab-pane" id="rpane-completed"><div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Order #</th><th>Kitchen</th><th>Dropoff</th><th>Total</th><th>Delivered</th></tr></thead><tbody id="completedBody"></tbody></table></div></div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  let isAvailable = true;
+
+  function renderOrderCard(o, mode) {
+    let action = "";
+    if (mode === "pool") {
+      action = `<button class="btn btn-primary btn-sm" data-claim-id="${VoltBite.esc(o.order_id)}">Claim &amp; Pick Up Order 🛵</button>`;
+    } else if (o.status === "PICKED_UP") {
+      action = `<button class="btn btn-primary btn-sm" data-step-id="${VoltBite.esc(o.order_id)}" data-next="OUT_FOR_DELIVERY">Start Delivery (Out for Delivery)</button>`;
+    } else if (o.status === "OUT_FOR_DELIVERY") {
+      action = `<button class="btn btn-success btn-sm" data-step-id="${VoltBite.esc(o.order_id)}" data-next="DELIVERED">Mark Delivered ✓</button>`;
+    }
+    return `
+      <article class="order-card">
+        <div class="order-head">
+          <div>
+            <div class="flex-gap">
+              <strong>${VoltBite.esc(o.order_number)}</strong>
+              <span class="badge status-${VoltBite.esc(o.status)}">${VoltBite.esc(VoltBite.humanStatus(o.status))}</span>
+              <span class="small muted">${VoltBite.timeAgo(o.updated_at || o.created_at)}</span>
+            </div>
+            <div class="small muted mt-1">Pickup: <strong>${VoltBite.esc(o.restaurant_name)}</strong></div>
+          </div>
+          <div style="text-align:right;">
+            <strong>${VoltBite.money(o.total)}</strong>
+            <div class="small" style="color:var(--emerald);">Est. Payout ~$${Math.max(3.5, Number(o.delivery_fee || 0) + 1.5).toFixed(2)}</div>
+          </div>
+        </div>
+        <div class="small mt-2"><strong>Drop-off:</strong> ${VoltBite.esc(o.delivery_address)}</div>
+        <div class="small muted mt-1"><strong>Customer:</strong> ${VoltBite.esc(o.customer_name)} · ${VoltBite.esc(o.customer_phone || "")}</div>
+        ${o.notes ? `<div class="small mt-1" style="color:var(--amber);"><strong>Note:</strong> ${VoltBite.esc(o.notes)}</div>` : ""}
+        <div class="flex-gap mt-3">${action}</div>
+      </article>`;
+  }
+
+  async function loadRider() {
+    try {
+      const data = await VoltBite.api("/api/rider/dashboard");
+      const k = data.kpis;
+      isAvailable = k.is_available;
+
+      const dutyBtn = document.getElementById("dutyToggleBtn");
+      dutyBtn.textContent = isAvailable ? "● Online — Ready for Dispatch" : "○ Offline — Click to Go Online";
+      dutyBtn.className = isAvailable ? "btn btn-success" : "btn btn-outline";
+
+      document.getElementById("riderKpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Available Pickups</div><div class="kpi-value">${k.available_pickups}</div><div class="kpi-hint">Ready at kitchen counters</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Deliveries</div><div class="kpi-value">${k.active_deliveries}</div><div class="kpi-hint">Currently assigned to you</div></div>
+        <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value">${k.completed_deliveries}</div><div class="kpi-hint">Total fulfilled orders</div></div>
+        <div class="kpi-card"><div class="kpi-label">Rider Earnings</div><div class="kpi-value">${VoltBite.money(k.earnings)}</div><div class="kpi-hint">Accumulated payout</div></div>
+      `;
+
+      const activeEl = document.getElementById("activeList");
+      activeEl.innerHTML = (data.active_orders || []).length
+        ? data.active_orders.map(o => renderOrderCard(o, "active")).join("")
+        : `<div class="empty-state"><div class="empty-icon">🛵</div><h3>No active deliveries</h3><p class="muted">Switch to "Available Pickups" to claim a ready order.</p></div>`;
+
+      const poolEl = document.getElementById("poolList");
+      poolEl.innerHTML = (data.available_orders || []).length
+        ? data.available_orders.map(o => renderOrderCard(o, "pool")).join("")
+        : `<div class="empty-state"><div class="empty-icon">⏳</div><h3>Pickup pool is clear</h3><p class="muted">When kitchens mark orders READY_FOR_PICKUP, SNS alerts pop them right here.</p></div>`;
+
+      document.getElementById("completedBody").innerHTML = (data.completed_orders || []).map(o => `
+        <tr>
+          <td><strong>${VoltBite.esc(o.order_number)}</strong></td>
+          <td>${VoltBite.esc(o.restaurant_name)}</td>
+          <td class="small">${VoltBite.esc(o.delivery_address)}</td>
+          <td>${VoltBite.money(o.total)}</td>
+          <td class="small muted">${VoltBite.timeAgo(o.updated_at)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="muted">No completed deliveries yet.</td></tr>`;
+
+      document.querySelectorAll("[data-claim-id]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            const res = await VoltBite.api(`/api/orders/${encodeURIComponent(btn.dataset.claimId)}/claim`, { method: "POST" });
+            VoltBite.toast(`${res.message} SNS sent to customer.`, "success");
+            loadRider();
+          } catch (err) {
+            VoltBite.toast(err.message, "error");
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-step-id]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            const res = await VoltBite.api(`/api/orders/${encodeURIComponent(btn.dataset.stepId)}/status`, {
+              method: "PATCH",
+              body: { status: btn.dataset.next },
+            });
+            VoltBite.toast(`${res.message} Customer notified via SNS.`, "success");
+            loadRider();
+          } catch (err) {
+            VoltBite.toast(err.message, "error");
+          }
+        });
+      });
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  }
+
+  document.getElementById("dutyToggleBtn").addEventListener("click", async () => {
+    try {
+      const res = await VoltBite.api("/api/rider/availability", {
+        method: "PATCH",
+        body: { is_available: !isAvailable },
+      });
+      VoltBite.toast(res.message, "info");
+      loadRider();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.querySelectorAll("[data-rtab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-rtab]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`rpane-${btn.dataset.rtab}`).classList.add("active");
+    });
+  });
+
+  loadRider();
+  setInterval(() => { if (!document.hidden) loadRider(); }, 5000);
+})();
+</script>
+{% endblock %}

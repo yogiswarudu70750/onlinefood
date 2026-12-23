@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Checkout — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Review &amp; Checkout</h1>
+      <p class="page-subtitle">Prices and promo discounts are verified server-side before dispatching to the kitchen.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">← Continue Browsing</a>
+  </div>
+
+  <div id="checkoutEmpty" class="empty-state" style="display:none;">
+    <div class="empty-icon">🛒</div>
+    <h3>Your cart is empty</h3>
+    <p class="muted">Explore kitchens and add your favorite dishes to place an order.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">Browse Restaurants</a>
+  </div>
+
+  <div class="checkout-grid" id="checkoutGrid">
+    <!-- Left: Delivery & Payment Details -->
+    <div class="form-grid" style="gap:20px;">
+      {% if not current_user %}
+        <section class="panel" style="border-color:#fde68a; background:#fffbeb;">
+          <div class="flex-between">
+            <div>
+              <strong>Sign in required to place your order</strong>
+              <p class="small muted" style="margin:4px 0 0;">Sign in or use one of the demo accounts to complete checkout and receive live SNS tracking alerts.</p>
+            </div>
+            <a href="{{ url_for('auth_page', next='/checkout') }}" class="btn btn-primary">Sign In / Demo →</a>
+          </div>
+        </section>
+      {% endif %}
+
+      <section class="panel">
+        <h3 style="margin:0 0 14px;">1. Delivery Address</h3>
+        <div id="savedAddressesBox" class="form-grid mb-3" style="gap:8px;"></div>
+        <div class="field">
+          <label for="deliveryAddress">Full Delivery Address</label>
+          <input type="text" id="deliveryAddress" class="text-input" placeholder="742 Evergreen Terrace, Apt 4B, Downtown">
+        </div>
+        {% if current_user %}
+          <div class="flex-gap mt-2">
+            <input type="text" id="saveAddrLabel" class="text-input" style="max-width:140px;" placeholder="Label (Home)">
+            <button type="button" class="btn btn-outline btn-sm" id="saveAddressBtn">Save Address to Profile</button>
+          </div>
+        {% endif %}
+        <div class="field mt-3">
+          <label for="orderNotes">Kitchen / Delivery Instructions (Optional)</label>
+          <textarea id="orderNotes" class="textarea-input" placeholder="e.g., Medium spice, extra cutlery, leave at front desk…"></textarea>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 14px;">2. Payment Method</h3>
+        <div class="form-row-2" id="paymentMethods">
+          <label class="demo-cred-btn"><input type="radio" name="payment" value="UPI / Instant Pay" checked> <span><strong>UPI / Instant Pay</strong><br><span class="small muted">Zero surcharge</span></span></label>
+          <label class="demo-cred-btn"><input type="radio" name="payment" value="Credit Card"> <span><strong>Credit / Debit Card</strong><br><span class="small muted">Simulated secure checkout</span></span></label>
+          <label class="demo-cred-btn"><input type="radio" name="payment" value="Apple Pay"> <span><strong>Apple / Google Pay</strong><br><span class="small muted">One-tap express</span></span></label>
+          <label class="demo-cred-btn"><input type="radio" name="payment" value="Cash on Delivery"> <span><strong>Cash on Delivery</strong><br><span class="small muted">Pay rider at door</span></span></label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right: Order Summary & Promo -->
+    <aside class="panel sticky-panel">
+      <div class="flex-between mb-2">
+        <h3 style="margin:0;">Order Summary</h3>
+        <button class="btn btn-outline btn-sm" id="clearCartBtn">Clear</button>
+      </div>
+      <div class="small muted mb-2" id="cartRestName"></div>
+      <div id="cartItemsList"></div>
+
+      <!-- Promo Code -->
+      <div class="mt-3">
+        <label class="small" style="font-weight:700; display:block; margin-bottom:6px;">Promo Code (try VOLT20, FREEDEL, FIRST50)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="promoInput" class="text-input" style="flex:1; text-transform:uppercase;" placeholder="VOLT20">
+          <button type="button" class="btn btn-dark btn-sm" id="applyPromoBtn">Apply</button>
+        </div>
+        <div id="promoMsg" class="small mt-1"></div>
+      </div>
+
+      <!-- Totals -->
+      <div class="mt-3" style="padding-top:12px; border-top:1px solid var(--border);">
+        <div class="summary-line"><span>Subtotal</span><span id="sumSubtotal">$0.00</span></div>
+        <div class="summary-line"><span>Delivery Fee</span><span id="sumFee">$0.00</span></div>
+        <div class="summary-line"><span>Tax (8%)</span><span id="sumTax">$0.00</span></div>
+        <div class="summary-line" id="discountRow" style="display:none; color:var(--emerald);">
+          <span>Promo Discount</span><span id="sumDiscount">-$0.00</span>
+        </div>
+        <div class="summary-line total"><span>Total</span><span id="sumTotal">$0.00</span></div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-lg btn-block mt-3" id="placeOrderBtn" {% if not current_user %}disabled{% endif %}>
+        Place Live Order ⚡
+      </button>
+      <div class="small muted mt-2" style="text-align:center;">
+        Triggers an instant <strong>ORDER_PLACED</strong> SNS event to the restaurant kitchen.
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const isAuth = document.body.dataset.auth === "1";
+  let appliedPromo = { valid: false, code: "", discount: 0 };
+
+  const emptyEl = document.getElementById("checkoutEmpty");
+  const gridEl = document.getElementById("checkoutGrid");
+  const listEl = document.getElementById("cartItemsList");
+  const restNameEl = document.getElementById("cartRestName");
+  const addrInput = document.getElementById("deliveryAddress");
+  const savedBox = document.getElementById("savedAddressesBox");
+  const promoInput = document.getElementById("promoInput");
+  const promoMsg = document.getElementById("promoMsg");
+
+  function renderSummary() {
+    const cart = VoltBite.getCart();
+    if (!cart.items.length) {
+      emptyEl.style.display = "block";
+      gridEl.style.display = "none";
+      return;
+    }
+    emptyEl.style.display = "none";
+    gridEl.style.display = "grid";
+
+    restNameEl.innerHTML = `From <strong>${VoltBite.esc(cart.restaurant_name)}</strong>`;
+    listEl.innerHTML = cart.items.map(i => `
+      <div class="cart-item-row">
+        <div>
+          <div style="font-weight:700;">${VoltBite.esc(i.name)}</div>
+          <div class="small muted">${VoltBite.money(i.price)} × ${i.quantity}</div>
+        </div>
+        <div class="flex-gap">
+          <div class="qty-control">
+            <button class="qty-btn" data-id="${VoltBite.esc(i.item_id)}" data-delta="-1">−</button>
+            <span class="qty-val">${i.quantity}</span>
+            <button class="qty-btn" data-id="${VoltBite.esc(i.item_id)}" data-delta="1">+</button>
+          </div>
+          <strong>${VoltBite.money(i.price * i.quantity)}</strong>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll(".qty-btn").forEach(btn => {
+      btn.addEventListener("click", () => VoltBite.changeQty(btn.dataset.id, Number(btn.dataset.delta)));
+    });
+
+    const subtotal = VoltBite.cartSubtotal();
+    const fee = Number(cart.delivery_fee || 0);
+    const tax = Number((subtotal * 0.08).toFixed(2));
+    const discount = appliedPromo.valid ? Number(appliedPromo.discount || 0) : 0;
+    const total = Math.max(0, subtotal + fee + tax - discount);
+
+    document.getElementById("sumSubtotal").textContent = VoltBite.money(subtotal);
+    document.getElementById("sumFee").textContent = VoltBite.money(fee);
+    document.getElementById("sumTax").textContent = VoltBite.money(tax);
+    document.getElementById("sumDiscount").textContent = `-${VoltBite.money(discount)}`;
+    document.getElementById("discountRow").style.display = discount > 0 ? "flex" : "none";
+    document.getElementById("sumTotal").textContent = VoltBite.money(total);
+  }
+
+  async function loadUserAddresses() {
+    if (!isAuth) return;
+    try {
+      const me = await VoltBite.api("/api/auth/me");
+      const addresses = me.user?.addresses || [];
+      if (!addresses.length) {
+        savedBox.innerHTML = "";
+        return;
+      }
+      if (!addrInput.value) addrInput.value = addresses[0].line;
+      savedBox.innerHTML = addresses.map(a => `
+        <div class="demo-cred-btn" style="padding:10px 12px;" data-use-addr="${VoltBite.esc(a.line)}">
+          <div>
+            <strong>${VoltBite.esc(a.label)}</strong>
+            <div class="small muted">${VoltBite.esc(a.line)}</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-del-addr="${VoltBite.esc(a.id)}">Remove</button>
+        </div>
+      `).join("");
+
+      savedBox.querySelectorAll("[data-use-addr]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-del-addr]")) return;
+          addrInput.value = el.dataset.useAddr;
+        });
+      });
+      savedBox.querySelectorAll("[data-del-addr]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            await VoltBite.api(`/api/auth/addresses/${encodeURIComponent(btn.dataset.delAddr)}`, { method: "DELETE" });
+            VoltBite.toast("Address removed", "info");
+            loadUserAddresses();
+          } catch (err) {
+            VoltBite.toast(err.message, "error");
+          }
+        });
+      });
+    } catch (_) {}
+  }
+
+  document.getElementById("saveAddressBtn")?.addEventListener("click", async () => {
+    const line = addrInput.value.trim();
+    const label = document.getElementById("saveAddrLabel").value.trim() || "Saved";
+    try {
+      await VoltBite.api("/api/auth/addresses", {
+        method: "POST",
+        body: { label, line },
+      });
+      VoltBite.toast("Address saved to your profile", "success");
+      document.getElementById("saveAddrLabel").value = "";
+      loadUserAddresses();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("applyPromoBtn").addEventListener("click", async () => {
+    const cart = VoltBite.getCart();
+    const code = promoInput.value.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const data = await VoltBite.api("/api/promos/validate", {
+        method: "POST",
+        body: { code, subtotal: VoltBite.cartSubtotal(), delivery_fee: cart.delivery_fee },
+      });
+      appliedPromo = data;
+      promoMsg.innerHTML = `<span style="color:var(--emerald); font-weight:700;">${VoltBite.esc(data.message)}</span>`;
+      renderSummary();
+    } catch (err) {
+      appliedPromo = { valid: false, code: "", discount: 0 };
+      promoMsg.innerHTML = `<span style="color:var(--danger); font-weight:600;">${VoltBite.esc(err.message)}</span>`;
+      renderSummary();
+    }
+  });
+
+  document.getElementById("clearCartBtn").addEventListener("click", () => {
+    VoltBite.clearCart();
+    appliedPromo = { valid: false, code: "", discount: 0 };
+  });
+
+  document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+    const cart = VoltBite.getCart();
+    const btn = document.getElementById("placeOrderBtn");
+    const payment = document.querySelector('input[name="payment"]:checked')?.value || "Credit Card";
+    btn.disabled = true;
+    btn.textContent = "Dispatching Order…";
+    try {
+      const data = await VoltBite.api("/api/orders", {
+        method: "POST",
+        body: {
+          restaurant_id: cart.restaurant_id,
+          items: cart.items.map(i => ({ item_id: i.item_id, quantity: i.quantity })),
+          delivery_address: addrInput.value.trim(),
+          payment_method: payment,
+          promo_code: appliedPromo.valid ? appliedPromo.code : "",
+          notes: document.getElementById("orderNotes").value.trim(),
+        },
+      });
+      VoltBite.clearCart();
+      VoltBite.toast(`${data.message} SNS alert sent!`, "success");
+      window.location.href = `/orders?highlight=${encodeURIComponent(data.order.order_id)}`;
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "Place Live Order ⚡";
+    }
+  });
+
+  window.addEventListener("voltbite:cart-updated", renderSummary);
+  renderSummary();
+  loadUserAddresses();
+})();
+</script>
+{% endblock %}

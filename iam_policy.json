@@ -1,0 +1,40 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VoltBiteDynamoDBLeastPrivilege",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:BatchGetItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteUsers",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteUsers/index/*",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteRestaurants",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteMenuItems",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteOrders",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteOrders/index/*",
+        "arn:aws:dynamodb:REGION:ACCOUNT_ID:table/VoltBiteNotifications"
+      ]
+    },
+    {
+      "Sid": "VoltBiteSNSPublishOnly",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:GetTopicAttributes"
+      ],
+      "Resource": [
+        "arn:aws:sns:REGION:ACCOUNT_ID:voltbite-order-notifications"
+      ]
+    }
+  ]
+}

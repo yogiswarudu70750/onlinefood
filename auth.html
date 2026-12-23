@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Sign In / Register — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-wrapper">
+    <!-- Left: Login & Register Tabs -->
+    <section class="panel">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+        <button class="tab-btn" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <!-- Sign In -->
+      <div class="tab-pane active" id="pane-login">
+        <h2 style="margin:0 0 6px;">Welcome back</h2>
+        <p class="small muted mb-3">Sign in to order food, manage your kitchen, deliver orders, or run Admin Ops.</p>
+        <form class="form-grid" id="loginForm">
+          <div class="field">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" class="text-input" required placeholder="you@voltbite.io">
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" class="text-input" required placeholder="Enter password">
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-1">Sign In</button>
+        </form>
+      </div>
+
+      <!-- Register -->
+      <div class="tab-pane" id="pane-register">
+        <h2 style="margin:0 0 6px;">Join VoltBite</h2>
+        <p class="small muted mb-3">Create a Customer, Restaurant Kitchen, or Delivery Rider account.</p>
+        <form class="form-grid" id="registerForm">
+          <div class="field">
+            <label for="regRole">Account Role</label>
+            <select id="regRole" class="select-input">
+              <option value="customer">Customer — Order &amp; track food</option>
+              <option value="restaurant">Restaurant Kitchen — Manage orders &amp; menu</option>
+              <option value="rider">Delivery Rider — Claim &amp; deliver pickups</option>
+            </select>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="regName">Full Name</label>
+              <input type="text" id="regName" class="text-input" required placeholder="Alex Morgan">
+            </div>
+            <div class="field">
+              <label for="regPhone">Phone Number</label>
+              <input type="text" id="regPhone" class="text-input" placeholder="+1-555-0199">
+            </div>
+          </div>
+          <div class="field">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" class="text-input" required placeholder="alex@example.com">
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <input type="password" id="regPassword" class="text-input" required minlength="6" placeholder="At least 6 characters">
+          </div>
+
+          <!-- Conditional Restaurant Fields -->
+          <div id="restaurantFields" style="display:none;" class="form-row-2">
+            <div class="field">
+              <label for="regRestName">Kitchen Name</label>
+              <input type="text" id="regRestName" class="text-input" placeholder="Solar Spice Bistro">
+            </div>
+            <div class="field">
+              <label for="regCuisine">Primary Cuisine</label>
+              <input type="text" id="regCuisine" class="text-input" placeholder="Indian, Italian, Asian…">
+            </div>
+          </div>
+
+          <!-- Conditional Rider Fields -->
+          <div id="riderFields" style="display:none;" class="field">
+            <label for="regVehicle">Vehicle Type</label>
+            <input type="text" id="regVehicle" class="text-input" placeholder="Electric Scooter / E-Bike">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-1">Create Account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Right: Local Demo Role Switcher -->
+    <aside class="panel">
+      <span class="badge badge-cloud mb-2">Role-Based Access Control Demo</span>
+      <h3 style="margin:6px 0 6px;">Quick Demo Accounts</h3>
+      <p class="small muted mb-3">
+        Click any role below to sign in instantly and test synchronized multi-user workflows across VoltBite.
+        <br>Password for all demo accounts: <code>Demo@123</code>
+      </p>
+
+      <div class="form-grid">
+        <button type="button" class="demo-cred-btn" data-demo-email="customer@voltbite.io">
+          <div>
+            <strong>🍽️ Customer — Aarav Sharma</strong>
+            <div class="small muted">customer@voltbite.io · Order &amp; live track</div>
+          </div>
+          <span class="badge badge-open">Fill &amp; Enter</span>
+        </button>
+
+        <button type="button" class="demo-cred-btn" data-demo-email="kitchen@voltbite.io">
+          <div>
+            <strong>👨‍🍳 Restaurant Kitchen — Chef Maya</strong>
+            <div class="small muted">kitchen@voltbite.io · Spice Saffron Kitchen</div>
+          </div>
+          <span class="badge badge-best">Fill &amp; Enter</span>
+        </button>
+
+        <button type="button" class="demo-cred-btn" data-demo-email="rider@voltbite.io">
+          <div>
+            <strong>🛵 Delivery Rider — Kabir Rao</strong>
+            <div class="small muted">rider@voltbite.io · Pickup &amp; deliver</div>
+          </div>
+          <span class="badge badge-cloud">Fill &amp; Enter</span>
+        </button>
+
+        <button type="button" class="demo-cred-btn" data-demo-email="admin@voltbite.io">
+          <div>
+            <strong>🛡️ Admin Ops — Elena Vance</strong>
+            <div class="small muted">admin@voltbite.io · DynamoDB &amp; SNS audit</div>
+          </div>
+          <span class="badge" style="background:#f1ecff; color:#6d28d9;">Fill &amp; Enter</span>
+        </button>
+      </div>
+
+      <div class="note-card mt-3">
+        <h5>🔒 Security Guarantee</h5>
+        <p>Passwords are stored with salted Werkzeug hashes (`scrypt`/`pbkdf2`). AWS access keys are never hardcoded or exposed to the browser — production uses EC2 IAM Instance Profiles via Boto3's default credential chain.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const nextUrl = {{ next_url|tojson }};
+
+  function roleHome(role) {
+    if (nextUrl && nextUrl !== "/" && !nextUrl.startsWith("/auth")) return nextUrl;
+    if (role === "restaurant") return "/kitchen";
+    if (role === "rider") return "/rider";
+    if (role === "admin") return "/admin";
+    return "/";
+  }
+
+  // Tabs
+  document.querySelectorAll("[data-auth-tab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`pane-${btn.dataset.authTab}`).classList.add("active");
+    });
+  });
+
+  // Conditional register fields
+  const regRole = document.getElementById("regRole");
+  regRole.addEventListener("change", () => {
+    document.getElementById("restaurantFields").style.display = regRole.value === "restaurant" ? "grid" : "none";
+    document.getElementById("riderFields").style.display = regRole.value === "rider" ? "block" : "none";
+  });
+
+  // Login submit
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const data = await VoltBite.api("/api/auth/login", {
+        method: "POST",
+        body: {
+          email: document.getElementById("loginEmail").value.trim(),
+          password: document.getElementById("loginPassword").value,
+        },
+      });
+      VoltBite.toast(data.message, "success");
+      window.location.href = roleHome(data.user.role);
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  // Register submit
+  document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const data = await VoltBite.api("/api/auth/register", {
+        method: "POST",
+        body: {
+          role: regRole.value,
+          full_name: document.getElementById("regName").value.trim(),
+          phone: document.getElementById("regPhone").value.trim(),
+          email: document.getElementById("regEmail").value.trim(),
+          password: document.getElementById("regPassword").value,
+          restaurant_name: document.getElementById("regRestName").value.trim(),
+          restaurant_cuisine: document.getElementById("regCuisine").value.trim(),
+          vehicle_type: document.getElementById("regVehicle").value.trim(),
+        },
+      });
+      VoltBite.toast(data.message, "success");
+      window.location.href = roleHome(data.user.role);
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  // One-click demo role login
+  document.querySelectorAll("[data-demo-email]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const email = btn.dataset.demoEmail;
+      document.getElementById("loginEmail").value = email;
+      document.getElementById("loginPassword").value = "Demo@123";
+      try {
+        const data = await VoltBite.api("/api/auth/login", {
+          method: "POST",
+          body: { email, password: "Demo@123" },
+        });
+        VoltBite.toast(`Signed in as ${data.user.full_name} (${data.user.role})`, "success");
+        window.location.href = roleHome(data.user.role);
+      } catch (err) {
+        VoltBite.toast(err.message, "error");
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

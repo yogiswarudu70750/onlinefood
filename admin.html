@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}Admin Operations & AWS Control Center — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <div class="flex-gap mb-2">
+        <span class="badge" style="background:#f1ecff; color:#6d28d9;">Admin Ops Console</span>
+        <span class="badge {{ 'badge-open' if app_mode == 'aws' else 'badge-cloud' }}" id="sysModeBadge">{{ app_mode|upper }} MODE</span>
+      </div>
+      <h1 class="page-title">Platform Operations &amp; AWS Monitor</h1>
+      <p class="page-subtitle">Oversee DynamoDB persistence, SNS notification audit logs, partner restaurants, users, and live order states.</p>
+    </div>
+    <div class="flex-gap">
+      <button class="btn btn-outline btn-sm" id="refreshAdminBtn">Refresh</button>
+      {% if app_mode == 'local' %}
+        <button class="btn btn-danger btn-sm" id="resetDemoBtn">Reset Demo Seed</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-grid" id="adminKpis"></div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-atab="overview">Analytics &amp; AWS Status</button>
+    <button class="tab-btn" data-atab="orders">All Orders</button>
+    <button class="tab-btn" data-atab="restaurants">Restaurants</button>
+    <button class="tab-btn" data-atab="users">Users &amp; Roles</button>
+    <button class="tab-btn" data-atab="sns">SNS Audit Log</button>
+  </div>
+
+  <!-- Overview Tab -->
+  <div class="tab-pane active" id="apane-overview">
+    <div class="form-row-2" style="gap:20px; align-items:start;">
+      <section class="panel">
+        <h3 style="margin:0 0 14px;">Order Pipeline Distribution</h3>
+        <div class="bar-list" id="statusChart"></div>
+      </section>
+      <section class="panel">
+        <h3 style="margin:0 0 14px;">Revenue by Cuisine</h3>
+        <div class="bar-list" id="cuisineChart"></div>
+      </section>
+    </div>
+
+    <section class="panel mt-3">
+      <h3 style="margin:0 0 10px;">Cloud &amp; Storage Runtime Configuration</h3>
+      <div id="systemDetails" class="small"></div>
+    </section>
+  </div>
+
+  <!-- Orders Tab -->
+  <div class="tab-pane" id="apane-orders">
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Order #</th><th>Kitchen</th><th>Customer</th><th>Rider</th><th>Total</th><th>Status</th><th>Override</th></tr>
+          </thead>
+          <tbody id="adminOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restaurants Tab -->
+  <div class="tab-pane" id="apane-restaurants">
+    <div class="flex-between mb-2">
+      <h3 style="margin:0;">Partner Restaurants</h3>
+      <button class="btn btn-primary btn-sm" id="openRestModalBtn">+ Add Restaurant</button>
+    </div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Cuisine</th><th>Rating</th><th>ETA / Fee</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="adminRestBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Tab -->
+  <div class="tab-pane" id="apane-users">
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Earnings / Notes</th></tr></thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SNS Audit Log Tab -->
+  <div class="tab-pane" id="apane-sns">
+    <section class="panel mb-3">
+      <h3 style="margin:0 0 10px;">Dispatch Operational Broadcast (SNS)</h3>
+      <form class="form-row-2" id="broadcastForm" style="align-items:end;">
+        <div class="field">
+          <label for="bSubject">Subject</label>
+          <input type="text" id="bSubject" class="text-input" value="Peak Dinner Surge Advisory" required>
+        </div>
+        <div class="field">
+          <label for="bRole">Target Audience</label>
+          <select id="bRole" class="select-input">
+            <option value="all">All Roles</option>
+            <option value="rider">Delivery Riders</option>
+            <option value="restaurant">Restaurant Kitchens</option>
+            <option value="customer">Customers</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label for="bMessage">Message Body</label>
+          <input type="text" id="bMessage" class="text-input" required placeholder="High dinner demand in Midtown — extra rider surge active!">
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary">Publish SNS Notification ⚡</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Event</th><th>Subject &amp; Message</th><th>Audience</th><th>Mode</th><th>SNS Message ID</th><th>Time</th></tr></thead>
+          <tbody id="adminSnsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Restaurant Modal -->
+<div class="modal-backdrop" id="restModal">
+  <div class="modal-card">
+    <div class="flex-between mb-2">
+      <h3 style="margin:0;">Add Partner Restaurant</h3>
+      <button class="icon-btn" id="closeRestModal">✕</button>
+    </div>
+    <form class="form-grid" id="addRestForm">
+      <div class="field"><label>Restaurant Name</label><input type="text" id="rName" class="text-input" required placeholder="Taco Volt Cantina"></div>
+      <div class="form-row-2">
+        <div class="field"><label>Cuisine</label><input type="text" id="rCuisine" class="text-input" required placeholder="Mexican, Indian, Asian…"></div>
+        <div class="field"><label>Avg Delivery Time (min)</label><input type="number" id="rEta" class="text-input" value="25" min="10"></div>
+      </div>
+      <div class="form-row-2">
+        <div class="field"><label>Delivery Fee ($)</label><input type="number" step="0.01" id="rFee" class="text-input" value="2.49"></div>
+        <div class="field"><label>Min Order ($)</label><input type="number" step="0.01" id="rMin" class="text-input" value="12.00"></div>
+      </div>
+      <div class="field"><label>Address</label><input type="text" id="rAddr" class="text-input" placeholder="100 Market Street"></div>
+      <div class="field"><label>Description</label><textarea id="rDesc" class="textarea-input" placeholder="Signature dishes & style…"></textarea></div>
+      <button type="submit" class="btn btn-primary btn-block">Create Restaurant</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const STATUS_OPTIONS = ["PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP","PICKED_UP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"];
+
+  async function loadAdmin() {
+    try {
+      const d = await VoltBite.api("/api/admin/overview");
+      const k = d.kpis;
+      document.getElementById("adminKpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Gross Merchandise Value</div><div class="kpi-value">${VoltBite.money(k.gmv)}</div><div class="kpi-hint">${k.total_orders} total orders</div></div>
+        <div class="kpi-card"><div class="kpi-label">Live Active Orders</div><div class="kpi-value">${k.active_orders}</div><div class="kpi-hint">${k.online_riders} riders online</div></div>
+        <div class="kpi-card"><div class="kpi-label">Partner Kitchens</div><div class="kpi-value">${k.open_restaurants}/${k.total_restaurants}</div><div class="kpi-hint">${k.total_users} registered users</div></div>
+        <div class="kpi-card"><div class="kpi-label">SNS Events Logged</div><div class="kpi-value">${k.sns_events_sent}</div><div class="kpi-hint">Status: ${VoltBite.esc(d.system.sns_status.toUpperCase())}</div></div>
+      `;
+
+      // Status distribution bars
+      const maxSt = Math.max(1, ...Object.values(d.status_counts));
+      document.getElementById("statusChart").innerHTML = Object.entries(d.status_counts).map(([st, cnt]) => `
+        <div class="bar-row">
+          <span class="small" style="font-weight:700;">${VoltBite.esc(VoltBite.humanStatus(st))}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(cnt / maxSt) * 100}%"></div></div>
+          <span class="small muted" style="text-align:right;">${cnt}</span>
+        </div>
+      `).join("");
+
+      // Cuisine revenue bars
+      const cuisines = Object.entries(d.cuisine_revenue || {});
+      const maxRev = Math.max(1, ...cuisines.map(([, v]) => v));
+      document.getElementById("cuisineChart").innerHTML = cuisines.length
+        ? cuisines.sort((a,b) => b[1]-a[1]).map(([c, val]) => `
+            <div class="bar-row">
+              <span class="small" style="font-weight:700;">${VoltBite.esc(c)}</span>
+              <div class="bar-track"><div class="bar-fill green" style="width:${(val / maxRev) * 100}%"></div></div>
+              <span class="small muted" style="text-align:right;">${VoltBite.money(val)}</span>
+            </div>`).join("")
+        : `<p class="muted small">No completed revenue yet.</p>`;
+
+      // System details
+      const sys = d.system;
+      document.getElementById("systemDetails").innerHTML = `
+        <div class="form-row-2" style="gap:12px;">
+          <div class="note-card"><strong>Runtime Mode:</strong> ${VoltBite.esc(sys.mode.toUpperCase())}<p class="mt-1">${VoltBite.esc(sys.mode_reason)}</p></div>
+          <div class="note-card"><strong>AWS Region &amp; SNS:</strong> ${VoltBite.esc(sys.aws_region)}<p class="mt-1">SNS Topic: <code>${VoltBite.esc(sys.sns_topic_arn)}</code><br>Boto3 SDK Installed: <strong>${sys.boto3_available ? "Yes" : "No"}</strong></p></div>
+        </div>
+        <div class="note-card mt-2">
+          <strong>Configured DynamoDB Tables:</strong>
+          <div class="flex-gap mt-1">${Object.entries(sys.tables).map(([k, v]) => `<span class="badge badge-cloud">${VoltBite.esc(k)}: ${VoltBite.esc(v)}</span>`).join("")}</div>
+        </div>
+      `;
+
+      // Orders
+      document.getElementById("adminOrdersBody").innerHTML = (d.orders || []).map(o => `
+        <tr>
+          <td><strong>${VoltBite.esc(o.order_number)}</strong></td>
+          <td>${VoltBite.esc(o.restaurant_name)}</td>
+          <td>${VoltBite.esc(o.customer_name)}</td>
+          <td>${VoltBite.esc(o.rider_name || "—")}</td>
+          <td>${VoltBite.money(o.total)}</td>
+          <td><span class="badge status-${VoltBite.esc(o.status)}">${VoltBite.esc(VoltBite.humanStatus(o.status))}</span></td>
+          <td>
+            <div class="flex-gap">
+              <select class="select-input" style="padding:5px 8px; font-size:0.78rem;" data-override-oid="${VoltBite.esc(o.order_id)}">
+                ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+              <button class="btn btn-danger btn-sm" data-del-oid="${VoltBite.esc(o.order_id)}">×</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("[data-override-oid]").forEach(sel => {
+        sel.addEventListener("change", async () => {
+          try {
+            const res = await VoltBite.api(`/api/orders/${encodeURIComponent(sel.dataset.overrideOid)}/status`, {
+              method: "PATCH",
+              body: { status: sel.value, note: "Admin operational override." },
+            });
+            VoltBite.toast(res.message, "success");
+            loadAdmin();
+          } catch (err) {
+            VoltBite.toast(err.message, "error");
+            loadAdmin();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-del-oid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this order record?")) return;
+          await VoltBite.api(`/api/admin/orders/${encodeURIComponent(btn.dataset.delOid)}`, { method: "DELETE" });
+          VoltBite.toast("Order deleted", "info");
+          loadAdmin();
+        });
+      });
+
+      // Restaurants
+      document.getElementById("adminRestBody").innerHTML = (d.restaurants || []).map(r => `
+        <tr>
+          <td><strong>${VoltBite.esc(r.name)}</strong></td>
+          <td>${VoltBite.esc(r.cuisine)}</td>
+          <td>★ ${Number(r.rating).toFixed(1)} (${r.review_count})</td>
+          <td>${r.delivery_time_mins}m · ${VoltBite.money(r.delivery_fee)}</td>
+          <td><span class="badge ${r.is_open ? 'badge-open' : 'badge-closed'}">${r.is_open ? 'Open' : 'Closed'}</span></td>
+          <td>
+            <div class="flex-gap">
+              <a href="/restaurants/${encodeURIComponent(r.restaurant_id)}" class="btn btn-outline btn-sm">Menu</a>
+              <button class="btn btn-danger btn-sm" data-del-rid="${VoltBite.esc(r.restaurant_id)}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("[data-del-rid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete restaurant and all its menu items?")) return;
+          await VoltBite.api(`/api/admin/restaurants/${encodeURIComponent(btn.dataset.delRid)}`, { method: "DELETE" });
+          VoltBite.toast("Restaurant removed", "info");
+          loadAdmin();
+        });
+      });
+
+      // Users
+      document.getElementById("adminUsersBody").innerHTML = (d.users || []).map(u => `
+        <tr>
+          <td><strong>${VoltBite.esc(u.full_name)}</strong></td>
+          <td>${VoltBite.esc(u.email)}</td>
+          <td class="small">${VoltBite.esc(u.phone || "")}</td>
+          <td>
+            <select class="select-input" style="padding:5px 8px; font-size:0.8rem;" data-user-role="${VoltBite.esc(u.user_id)}">
+              ${["customer","restaurant","rider","admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`).join("")}
+            </select>
+          </td>
+          <td class="small muted">${u.role === "rider" ? `Earnings: ${VoltBite.money(u.earnings)} · ${VoltBite.esc(u.vehicle_type)}` : u.restaurant_id ? `Kitchen ID: ${VoltBite.esc(u.restaurant_id)}` : "Customer profile"}</td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("[data-user-role]").forEach(sel => {
+        sel.addEventListener("change", async () => {
+          try {
+            const res = await VoltBite.api(`/api/admin/users/${encodeURIComponent(sel.dataset.userRole)}/role`, {
+              method: "PATCH",
+              body: { role: sel.value },
+            });
+            VoltBite.toast(res.message, "success");
+          } catch (err) {
+            VoltBite.toast(err.message, "error");
+          }
+        });
+      });
+
+      // SNS Audit Log
+      document.getElementById("adminSnsBody").innerHTML = (d.notifications || []).map(n => `
+        <tr>
+          <td><strong>${VoltBite.esc(n.event_type)}</strong></td>
+          <td><strong>${VoltBite.esc(n.subject)}</strong><div class="small muted">${VoltBite.esc(n.message)}</div></td>
+          <td><span class="badge" style="background:var(--bg-alt); color:var(--ink);">${VoltBite.esc(n.recipient_role)}</span></td>
+          <td><span class="badge ${n.delivery_mode === 'aws_sns' ? 'badge-open' : 'badge-cloud'}">${VoltBite.esc(n.delivery_mode)}</span></td>
+          <td><code class="small">${VoltBite.esc(n.sns_message_id)}</code></td>
+          <td class="small muted">${VoltBite.timeAgo(n.created_at)}</td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  }
+
+  document.getElementById("broadcastForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await VoltBite.api("/api/admin/notifications/broadcast", {
+        method: "POST",
+        body: {
+          subject: document.getElementById("bSubject").value.trim(),
+          recipient_role: document.getElementById("bRole").value,
+          message: document.getElementById("bMessage").value.trim(),
+        },
+      });
+      VoltBite.toast(`${res.message} (${res.notification.sns_message_id})`, "success");
+      document.getElementById("bMessage").value = "";
+      loadAdmin();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("openRestModalBtn").addEventListener("click", () => document.getElementById("restModal").classList.add("open"));
+  document.getElementById("closeRestModal").addEventListener("click", () => document.getElementById("restModal").classList.remove("open"));
+  document.getElementById("addRestForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await VoltBite.api("/api/admin/restaurants", {
+        method: "POST",
+        body: {
+          name: document.getElementById("rName").value.trim(),
+          cuisine: document.getElementById("rCuisine").value.trim(),
+          delivery_time_mins: Number(document.getElementById("rEta").value),
+          delivery_fee: Number(document.getElementById("rFee").value),
+          min_order: Number(document.getElementById("rMin").value),
+          address: document.getElementById("rAddr").value.trim(),
+          description: document.getElementById("rDesc").value.trim(),
+        },
+      });
+      VoltBite.toast(res.message, "success");
+      document.getElementById("restModal").classList.remove("open");
+      document.getElementById("addRestForm").reset();
+      loadAdmin();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("resetDemoBtn")?.addEventListener("click", async () => {
+    if (!confirm("Reset local demo_data.json back to initial realistic seed data?")) return;
+    try {
+      const res = await VoltBite.api("/api/admin/reset-demo", { method: "POST" });
+      VoltBite.toast(res.message, "info");
+      loadAdmin();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
+
+  document.querySelectorAll("[data-atab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-atab]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`apane-${btn.dataset.atab}`).classList.add("active");
+    });
+  });
+
+  loadAdmin();
+})();
+</script>
+{% endblock %}

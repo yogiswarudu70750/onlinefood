@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+{% block title %}Kitchen Operations Console — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <div class="flex-gap mb-2">
+        <span class="badge badge-best">Restaurant Kitchen Role</span>
+        <span class="live-indicator"><span class="mode-dot"></span> Live Order Queue</span>
+      </div>
+      <h1 class="page-title" id="kitchenName">Kitchen Dashboard</h1>
+      <p class="page-subtitle">Manage live order preparation, rider dispatch handoff, and your restaurant menu.</p>
+    </div>
+    <div class="flex-gap">
+      {% if current_user.role == 'admin' %}
+        <select id="adminRestSelect" class="select-input"></select>
+      {% endif %}
+      <button class="btn btn-outline" id="toggleOpenBtn">Toggle Open</button>
+      <button class="btn btn-primary" id="openMenuModalBtn">+ Add Dish</button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kitchenKpis"></div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-ktab="queue">Live Order Queue</button>
+    <button class="tab-btn" data-ktab="menu">Menu Manager (CRUD)</button>
+    <button class="tab-btn" data-ktab="history">Order History</button>
+  </div>
+
+  <div class="tab-pane active" id="kpane-queue">
+    <div id="kitchenQueue"></div>
+  </div>
+
+  <div class="tab-pane" id="kpane-menu">
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Prep</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="menuTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="kpane-history">
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Menu Item Modal -->
+<div class="modal-backdrop" id="menuModal">
+  <div class="modal-card">
+    <div class="flex-between mb-2">
+      <h3 style="margin:0;" id="menuModalTitle">Add Menu Dish</h3>
+      <button class="icon-btn" id="closeMenuModal">✕</button>
+    </div>
+    <form class="form-grid" id="menuForm">
+      <input type="hidden" id="editItemId">
+      <div class="field">
+        <label for="mName">Dish Name</label>
+        <input type="text" id="mName" class="text-input" required placeholder="Truffle Butter Chicken">
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="mCategory">Category</label>
+          <input type="text" id="mCategory" class="text-input" required placeholder="Mains, Starters, Drinks">
+        </div>
+        <div class="field">
+          <label for="mPrice">Price ($)</label>
+          <input type="number" step="0.01" min="0.50" id="mPrice" class="text-input" required placeholder="15.99">
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="mPrep">Prep Time (mins)</label>
+          <input type="number" min="2" max="90" id="mPrep" class="text-input" value="12">
+        </div>
+        <div class="field">
+          <label for="mCalories">Calories (kcal)</label>
+          <input type="number" min="0" max="2500" id="mCalories" class="text-input" value="520">
+        </div>
+      </div>
+      <div class="field">
+        <label for="mDesc">Description</label>
+        <textarea id="mDesc" class="textarea-input" placeholder="Ingredients, spice level, garnish…"></textarea>
+      </div>
+      <div class="flex-gap">
+        <label class="small" style="display:flex; align-items:center; gap:6px; font-weight:700;">
+          <input type="checkbox" id="mVeg"> Vegetarian
+        </label>
+        <label class="small" style="display:flex; align-items:center; gap:6px; font-weight:700;">
+          <input type="checkbox" id="mBest"> Bestseller
+        </label>
+        <label class="small" style="display:flex; align-items:center; gap:6px; font-weight:700;">
+          <input type="checkbox" id="mAvail" checked> Available
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Dish</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  let currentRest = null;
+  let menuItems = [];
+  let selectedRestId = "";
+  const adminSelect = document.getElementById("adminRestSelect");
+
+  async function loadKitchen() {
+    const query = selectedRestId ? `?restaurant_id=${encodeURIComponent(selectedRestId)}` : "";
+    try {
+      const data = await VoltBite.api(`/api/kitchen/dashboard${query}`);
+      currentRest = data.restaurant;
+      menuItems = data.menu_items || [];
+      selectedRestId = currentRest.restaurant_id;
+
+      if (adminSelect && !adminSelect.options.length && data.all_restaurants) {
+        adminSelect.innerHTML = data.all_restaurants.map(r =>
+          `<option value="${VoltBite.esc(r.restaurant_id)}" ${r.restaurant_id === selectedRestId ? "selected" : ""}>${VoltBite.esc(r.name)}</option>`
+        ).join("");
+      }
+
+      document.getElementById("kitchenName").textContent = currentRest.name;
+      const openBtn = document.getElementById("toggleOpenBtn");
+      openBtn.textContent = currentRest.is_open ? "● Open — Click to Pause" : "○ Closed — Click to Open";
+      openBtn.className = currentRest.is_open ? "btn btn-success btn-sm" : "btn btn-danger btn-sm";
+
+      const k = data.kpis;
+      document.getElementById("kitchenKpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Active Orders</div><div class="kpi-value">${k.active_orders}</div><div class="kpi-hint">${k.pending_confirmation} awaiting confirm</div></div>
+        <div class="kpi-card"><div class="kpi-label">In Preparation</div><div class="kpi-value">${k.preparing}</div><div class="kpi-hint">${k.ready_for_pickup} ready for pickup</div></div>
+        <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value">${k.completed_orders}</div><div class="kpi-hint">${k.menu_count} dishes listed</div></div>
+        <div class="kpi-card"><div class="kpi-label">Kitchen Revenue</div><div class="kpi-value">${VoltBite.money(k.total_revenue)}</div><div class="kpi-hint">Delivered subtotals</div></div>
+      `;
+
+      const active = (data.orders || []).filter(o => !["DELIVERED", "CANCELLED"].includes(o.status));
+      const queueEl = document.getElementById("kitchenQueue");
+      if (!active.length) {
+        queueEl.innerHTML = `<div class="empty-state"><div class="empty-icon">👨‍🍳</div><h3>All caught up!</h3><p class="muted">Incoming customer orders appear here automatically.</p></div>`;
+      } else {
+        queueEl.innerHTML = active.map(o => {
+          let actionBtns = "";
+          if (o.status === "PLACED") {
+            actionBtns = `<button class="btn btn-primary btn-sm" data-oid="${VoltBite.esc(o.order_id)}" data-next="CONFIRMED">Accept Order</button>
+                          <button class="btn btn-danger btn-sm" data-oid="${VoltBite.esc(o.order_id)}" data-next="CANCELLED">Reject</button>`;
+          } else if (o.status === "CONFIRMED") {
+            actionBtns = `<button class="btn btn-primary btn-sm" data-oid="${VoltBite.esc(o.order_id)}" data-next="PREPARING">Start Preparing 🔥</button>`;
+          } else if (o.status === "PREPARING") {
+            actionBtns = `<button class="btn btn-success btn-sm" data-oid="${VoltBite.esc(o.order_id)}" data-next="READY_FOR_PICKUP">Mark Ready for Pickup (Alert Riders)</button>`;
+          } else if (o.status === "READY_FOR_PICKUP") {
+            actionBtns = `<span class="badge status-READY_FOR_PICKUP">Waiting for Rider Pickup</span>`;
+          } else {
+            actionBtns = `<span class="badge status-${VoltBite.esc(o.status)}">With Rider ${VoltBite.esc(o.rider_name || "")}</span>`;
+          }
+          return `
+            <article class="order-card">
+              <div class="order-head">
+                <div>
+                  <div class="flex-gap">
+                    <strong>${VoltBite.esc(o.order_number)}</strong>
+                    <span class="badge status-${VoltBite.esc(o.status)}">${VoltBite.esc(VoltBite.humanStatus(o.status))}</span>
+                    <span class="small muted">${VoltBite.timeAgo(o.created_at)}</span>
+                  </div>
+                  <div class="small muted mt-1">Customer: <strong>${VoltBite.esc(o.customer_name)}</strong> · ${VoltBite.esc(o.delivery_address)}</div>
+                </div>
+                <strong>${VoltBite.money(o.subtotal)}</strong>
+              </div>
+              <div class="small mt-2">
+                ${(o.items || []).map(i => `<span class="badge" style="background:var(--bg-alt); color:var(--ink); margin-right:6px;">${i.quantity}× ${VoltBite.esc(i.name)}</span>`).join("")}
+              </div>
+              ${o.notes ? `<div class="small mt-2" style="color:var(--amber);"><strong>Note:</strong> ${VoltBite.esc(o.notes)}</div>` : ""}
+              <div class="flex-gap mt-3">${actionBtns}</div>
+            </article>`;
+        }).join("");
+
+        queueEl.querySelectorAll("[data-next]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            try {
+              const res = await VoltBite.api(`/api/orders/${encodeURIComponent(btn.dataset.oid)}/status`, {
+                method: "PATCH",
+                body: { status: btn.dataset.next },
+              });
+              VoltBite.toast(`${res.message} SNS alert dispatched.`, "success");
+              loadKitchen();
+            } catch (err) {
+              VoltBite.toast(err.message, "error");
+            }
+          });
+        });
+      }
+
+      // Menu table
+      document.getElementById("menuTableBody").innerHTML = menuItems.map(m => `
+        <tr>
+          <td>
+            <strong>${VoltBite.esc(m.name)}</strong>
+            <div class="small muted">${m.is_veg ? "Veg" : "Non-Veg"}${m.is_bestseller ? " · ★ Bestseller" : ""}</div>
+          </td>
+          <td>${VoltBite.esc(m.category)}</td>
+          <td><strong>${VoltBite.money(m.price)}</strong></td>
+          <td>${m.prep_time_mins}m</td>
+          <td>
+            <button class="badge ${m.is_available ? 'badge-open' : 'badge-closed'}" style="border:none; cursor:pointer;" data-toggle-item="${VoltBite.esc(m.item_id)}" data-avail="${m.is_available ? '0' : '1'}">
+              ${m.is_available ? "In Stock" : "Sold Out"}
+            </button>
+          </td>
+          <td>
+            <div class="flex-gap">
+              <button class="btn btn-outline btn-sm" data-edit-item="${VoltBite.esc(m.item_id)}">Edit</button>
+              <button class="btn btn-danger btn-sm" data-del-item="${VoltBite.esc(m.item_id)}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="muted">No menu items yet. Click "+ Add Dish".</td></tr>`;
+
+      document.querySelectorAll("[data-toggle-item]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await VoltBite.api(`/api/kitchen/menu/${encodeURIComponent(btn.dataset.toggleItem)}/availability?restaurant_id=${encodeURIComponent(selectedRestId)}`, {
+            method: "PATCH",
+            body: { is_available: btn.dataset.avail === "1", restaurant_id: selectedRestId },
+          });
+          VoltBite.toast("Availability updated", "success");
+          loadKitchen();
+        });
+      });
+      document.querySelectorAll("[data-edit-item]").forEach(btn => {
+        btn.addEventListener("click", () => openEditModal(btn.dataset.editItem));
+      });
+      document.querySelectorAll("[data-del-item]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this dish permanently?")) return;
+          await VoltBite.api(`/api/kitchen/menu/${encodeURIComponent(btn.dataset.delItem)}?restaurant_id=${encodeURIComponent(selectedRestId)}`, { method: "DELETE" });
+          VoltBite.toast("Dish deleted", "info");
+          loadKitchen();
+        });
+      });
+
+      // History table
+      document.getElementById("historyTableBody").innerHTML = (data.orders || []).map(o => `
+        <tr>
+          <td><strong>${VoltBite.esc(o.order_number)}</strong></td>
+          <td>${VoltBite.esc(o.customer_name)}</td>
+          <td class="small">${(o.items || []).map(i => `${i.quantity}× ${VoltBite.esc(i.name)}`).join(", ")}</td>
+          <td>${VoltBite.money(o.total)}</td>
+          <td><span class="badge status-${VoltBite.esc(o.status)}">${VoltBite.esc(VoltBite.humanStatus(o.status))}</span></td>
+          <td class="small muted">${VoltBite.timeAgo(o.created_at)}</td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  }
+
+  function openEditModal(itemId = "") {
+    const item = itemId ? menuItems.find(m => m.item_id === itemId) : null;
+    document.getElementById("menuModalTitle").textContent = item ? "Edit Menu Dish" : "Add Menu Dish";
+    document.getElementById("editItemId").value = item ? item.item_id : "";
+    document.getElementById("mName").value = item ? item.name : "";
+    document.getElementById("mCategory").value = item ? item.category : "Mains";
+    document.getElementById("mPrice").value = item ? item.price : "";
+    document.getElementById("mPrep").value = item ? item.prep_time_mins : 12;
+    document.getElementById("mCalories").value = item ? item.calories : 480;
+    document.getElementById("mDesc").value = item ? item.description : "";
+    document.getElementById("mVeg").checked = item ? !!item.is_veg : false;
+    document.getElementById("mBest").checked = item ? !!item.is_bestseller : false;
+    document.getElementById("mAvail").checked = item ? !!item.is_available : true;
+    document.getElementById("menuModal").classList.add("open");
+  }
+
+  document.getElementById("openMenuModalBtn").addEventListener("click", () => openEditModal(""));
+  document.getElementById("closeMenuModal").addEventListener("click", () => document.getElementById("menuModal").classList.remove("open"));
+  document.getElementById("menuForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("editItemId").value;
+    const payload = {
+      restaurant_id: selectedRestId,
+      name: document.getElementById("mName").value.trim(),
+      category: document.getElementById("mCategory").value.trim(),
+      price: Number(document.getElementById("mPrice").value),
+      prep_time_mins: Number(document.getElementById("mPrep").value),
+      calories: Number(document.getElementById("mCalories").value),
+      description: document.getElementById("mDesc").value.trim(),
+      is_veg: document.getElementById("mVeg").checked,
+      is_bestseller: document.getElementById("mBest").checked,
+      is_available: document.getElementById("mAvail").checked,
+    };
+    try {
+      const url = editId
+        ? `/api/kitchen/menu/${encodeURIComponent(editId)}?restaurant_id=${encodeURIComponent(selectedRestId)}`
+        : `/api/kitchen/menu?restaurant_id=${encodeURIComponent(selectedRestId)}`;
+      const res = await VoltBite.api(url, { method: editId ? "PUT" : "POST", body: payload });
+      VoltBite.toast(res.message, "success");
+      document.getElementById("menuModal").classList.remove("open");
+      loadKitchen();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("toggleOpenBtn").addEventListener("click", async () => {
+    if (!currentRest) return;
+    try {
+      await VoltBite.api(`/api/kitchen/restaurant?restaurant_id=${encodeURIComponent(selectedRestId)}`, {
+        method: "PATCH",
+        body: { restaurant_id: selectedRestId, is_open: !currentRest.is_open },
+      });
+      VoltBite.toast(`Kitchen is now ${!currentRest.is_open ? "OPEN" : "CLOSED"}`, "info");
+      loadKitchen();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  adminSelect?.addEventListener("change", () => {
+    selectedRestId = adminSelect.value;
+    loadKitchen();
+  });
+
+  document.querySelectorAll("[data-ktab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-ktab]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`kpane-${btn.dataset.ktab}`).classList.add("active");
+    });
+  });
+
+  loadKitchen();
+  setInterval(() => { if (!document.hidden) loadKitchen(); }, 6000);
+})();
+</script>
+{% endblock %}

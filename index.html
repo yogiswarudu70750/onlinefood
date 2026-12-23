@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}VoltBite — Discover Curated Kitchens & Fast Delivery{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% if not_found_message %}
+    <div class="panel mt-3" style="border-color:#fecaca; background:#fef2f2; color:#991b1b;">
+      <strong>Notice:</strong> {{ not_found_message }}
+    </div>
+  {% endif %}
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-card">
+      <img src="{{ url_for('static', filename='images/hero-feast.jpg') }}" alt="Fresh gourmet feast" class="hero-bg" id="heroImg">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span class="mode-dot" style="color:#4ade80;"></span>
+          Cloud-Synced Delivery · Real-Time SNS Alerts
+        </div>
+        <h1 class="hero-title">Fresh cravings, delivered at <span>cloud speed.</span></h1>
+        <p class="hero-subtitle">
+          Order from top local kitchens with live coordination between customers, chefs, and riders—powered by Flask, DynamoDB, SNS &amp; IAM security.
+        </p>
+        <form class="hero-search" id="heroSearchForm">
+          <input type="text" id="searchInput" placeholder="Search dishes, restaurants, or cuisines (e.g. biryani, pizza, ramen)…" autocomplete="off">
+          <button type="submit" class="btn btn-primary">Explore</button>
+        </form>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong id="statRestaurants">—</strong>
+            <span>Live Kitchens</span>
+          </div>
+          <div class="hero-stat">
+            <strong>~23 min</strong>
+            <span>Avg Delivery</span>
+          </div>
+          <div class="hero-stat">
+            <strong>4 Roles</strong>
+            <span>Live Sync</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Promo Codes Strip -->
+  <section class="promo-strip">
+    {% for promo in promo_codes %}
+      <div class="promo-card">
+        <div>
+          <div class="small" style="font-weight:800;">{{ promo.code }} Offer</div>
+          <div class="promo-desc">{{ promo.description }}</div>
+        </div>
+        <button type="button" class="promo-code" data-copy-code="{{ promo.code }}" title="Click to copy">{{ promo.code }}</button>
+      </div>
+    {% endfor %}
+  </section>
+
+  <!-- Restaurant Discovery -->
+  <section id="restaurantsSection">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Featured Kitchens Near You</h2>
+        <p class="section-sub">Filter by cuisine, delivery time, or rating — click any kitchen to customize your order.</p>
+      </div>
+      <div class="sort-controls">
+        <label class="small muted" style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="openOnlyCheck"> Open now
+        </label>
+        <select id="sortSelect" class="select-input">
+          <option value="featured">Sort: Featured</option>
+          <option value="rating">Highest Rated</option>
+          <option value="time">Fastest Delivery</option>
+          <option value="fee">Lowest Delivery Fee</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="chip-row" id="cuisineChips">
+        <button class="chip active" data-cuisine="all">All Cuisines</button>
+      </div>
+      <span class="small muted" id="resultCount"></span>
+    </div>
+
+    <div class="restaurant-grid" id="restaurantGrid">
+      <div class="panel">Loading fresh menus…</div>
+    </div>
+  </section>
+
+  <!-- Multi-Role Cloud Architecture Strip -->
+  <section class="role-strip">
+    <div class="flex-between">
+      <div>
+        <span class="badge badge-cloud">AWS Cloud-Native Workflow</span>
+        <h3 style="margin:10px 0 4px; font-size:1.5rem; letter-spacing:-0.02em;">Built for Peak Traffic &amp; Multi-Role Sync</h3>
+        <p class="small" style="color:rgba(255,255,255,0.7); margin:0;">
+          Every order triggers real-time state updates across four role-gated consoles with zero hardcoded AWS credentials.
+        </p>
+      </div>
+      <a href="{{ url_for('auth_page') }}" class="btn btn-primary">Try Demo Roles →</a>
+    </div>
+    <div class="role-grid">
+      <div class="role-tile">
+        <div class="tile-icon">🍽️</div>
+        <h4>Customer Storefront</h4>
+        <p>Browse menus, apply promo codes, place orders, track 6-stage live progress, and rate deliveries.</p>
+      </div>
+      <div class="role-tile">
+        <div class="tile-icon">👨‍🍳</div>
+        <h4>Kitchen Dispatch</h4>
+        <p>Accept incoming orders, advance prep queues, toggle open/closed state, and run full Menu CRUD.</p>
+      </div>
+      <div class="role-tile">
+        <div class="tile-icon">🛵</div>
+        <h4>Rider Logistics</h4>
+        <p>Go online/offline, claim READY_FOR_PICKUP orders, confirm delivery, and track real-time earnings.</p>
+      </div>
+      <div class="role-tile">
+        <div class="tile-icon">🛡️</div>
+        <h4>Admin &amp; SNS Ops</h4>
+        <p>Monitor DynamoDB/Local mode, analytics, users, and audit every Amazon SNS notification payload.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  let activeCuisine = "all";
+  let initializedChips = false;
+
+  const grid = document.getElementById("restaurantGrid");
+  const chipsContainer = document.getElementById("cuisineChips");
+  const searchInput = document.getElementById("searchInput");
+  const sortSelect = document.getElementById("sortSelect");
+  const openOnlyCheck = document.getElementById("openOnlyCheck");
+  const resultCount = document.getElementById("resultCount");
+  const statRestaurants = document.getElementById("statRestaurants");
+
+  async function fetchRestaurants() {
+    const params = new URLSearchParams({
+      cuisine: activeCuisine,
+      sort: sortSelect.value,
+      open_only: openOnlyCheck.checked ? "1" : "",
+    });
+    if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+
+    try {
+      const data = await VoltBite.api(`/api/restaurants?${params.toString()}`);
+      const list = data.restaurants || [];
+      resultCount.textContent = `${list.length} kitchen${list.length === 1 ? "" : "s"} found`;
+      if (!initializedChips && data.cuisines) {
+        statRestaurants.textContent = list.length;
+        initializedChips = true;
+        chipsContainer.innerHTML = `<button class="chip active" data-cuisine="all">All Cuisines</button>` +
+          data.cuisines.map(c => `<button class="chip" data-cuisine="${VoltBite.esc(c.toLowerCase())}">${VoltBite.esc(c)}</button>`).join("");
+        chipsContainer.querySelectorAll(".chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            chipsContainer.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            activeCuisine = btn.dataset.cuisine;
+            fetchRestaurants();
+          });
+        });
+      }
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🔍</div><h4>No kitchens match your filter</h4><p>Try clearing your search or selecting "All Cuisines".</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(r => `
+        <a href="/restaurants/${encodeURIComponent(r.restaurant_id)}" class="rest-card">
+          <div class="rest-media">
+            <img src="${VoltBite.esc(r.image_url)}" alt="${VoltBite.esc(r.name)}" loading="lazy">
+            <div class="rest-badge-top">
+              <span class="badge ${r.is_open ? 'badge-open' : 'badge-closed'}">${r.is_open ? 'Open' : 'Closed'}</span>
+            </div>
+            <span class="rest-eta">${r.delivery_time_mins} min</span>
+          </div>
+          <div class="rest-body">
+            <div class="rest-title-row">
+              <h3 class="rest-name">${VoltBite.esc(r.name)}</h3>
+              <span class="rating-pill">★ ${Number(r.rating).toFixed(1)}</span>
+            </div>
+            <div class="rest-meta">${VoltBite.esc(r.cuisine)} · ${r.menu_count || 0} dishes · Min ${VoltBite.money(r.min_order)}</div>
+            <p class="rest-desc">${VoltBite.esc(r.description)}</p>
+            <div class="rest-footer">
+              <span>Delivery ${r.delivery_fee === 0 ? 'Free' : VoltBite.money(r.delivery_fee)}</span>
+              <span style="color:var(--brand); font-weight:700;">View Menu →</span>
+            </div>
+          </div>
+        </a>
+      `).join("");
+    } catch (err) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>${VoltBite.esc(err.message)}</p></div>`;
+    }
+  }
+
+  document.getElementById("heroSearchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    fetchRestaurants();
+    document.getElementById("restaurantsSection").scrollIntoView({ behavior: "smooth" });
+  });
+  let debounce;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(fetchRestaurants, 240);
+  });
+  sortSelect.addEventListener("change", fetchRestaurants);
+  openOnlyCheck.addEventListener("change", fetchRestaurants);
+
+  document.querySelectorAll("[data-copy-code]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const code = btn.dataset.copyCode;
+      navigator.clipboard?.writeText(code).catch(() => {});
+      VoltBite.toast(`Copied promo code ${code}! Apply it at checkout.`, "success");
+    });
+  });
+
+  fetchRestaurants();
+})();
+</script>
+{% endblock %}

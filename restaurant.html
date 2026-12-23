@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} — VoltBite Menu{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="mt-2">
+    <a href="{{ url_for('index') }}" class="small muted" style="font-weight:700;">← Back to all kitchens</a>
+  </div>
+
+  <section class="rest-hero">
+    <img src="{{ restaurant.image_url }}" alt="{{ restaurant.name }}">
+    <div class="rest-hero-content">
+      <div>
+        <div class="flex-gap mb-2">
+          <span class="badge {{ 'badge-open' if restaurant.is_open else 'badge-closed' }}">{{ 'Open Now' if restaurant.is_open else 'Closed' }}</span>
+          <span class="badge" style="background:rgba(255,255,255,0.18); color:#fff;">{{ restaurant.cuisine }}</span>
+          <span class="rating-pill">★ {{ "%.1f"|format(restaurant.rating) }} ({{ restaurant.review_count }})</span>
+        </div>
+        <h1 style="margin:0; font-size:clamp(1.7rem, 3.2vw, 2.5rem); letter-spacing:-0.03em;">{{ restaurant.name }}</h1>
+        <p style="margin:6px 0 0; max-width:620px; color:rgba(255,255,255,0.84); font-size:0.95rem;">{{ restaurant.description }}</p>
+      </div>
+      <div style="text-align:right; font-size:0.88rem; color:rgba(255,255,255,0.86);">
+        <div>📍 {{ restaurant.address }}</div>
+        <div>⏱ {{ restaurant.delivery_time_mins }} mins · Fee ${{ "%.2f"|format(restaurant.delivery_fee) }} · Min ${{ "%.2f"|format(restaurant.min_order) }}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="menu-layout">
+    <!-- Left: Interactive Menu -->
+    <div>
+      <div class="filter-bar">
+        <div class="chip-row" id="categoryChips">
+          <button class="chip active" data-cat="all">All Dishes</button>
+        </div>
+        <label class="small" style="display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer;">
+          <input type="checkbox" id="vegOnlyCheck"> Veg only
+        </label>
+      </div>
+
+      <div class="menu-grid" id="menuGrid">
+        <div class="panel">Loading menu…</div>
+      </div>
+    </div>
+
+    <!-- Right: Live Sticky Cart -->
+    <aside class="panel sticky-panel">
+      <div class="flex-between mb-2">
+        <h3 style="margin:0; font-size:1.15rem;">Your Order Cart</h3>
+        <button class="btn btn-outline btn-sm" id="clearCartBtn" style="display:none;">Clear</button>
+      </div>
+      <div id="cartPanelBody"></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const restaurantId = {{ restaurant.restaurant_id|tojson }};
+  let restaurant = {{ restaurant|tojson }};
+  let menuItems = [];
+  let activeCategory = "all";
+
+  const menuGrid = document.getElementById("menuGrid");
+  const categoryChips = document.getElementById("categoryChips");
+  const vegOnlyCheck = document.getElementById("vegOnlyCheck");
+  const cartBody = document.getElementById("cartPanelBody");
+  const clearCartBtn = document.getElementById("clearCartBtn");
+
+  function renderMenu() {
+    const cart = VoltBite.getCart();
+    const cartQtyMap = {};
+    if (cart.restaurant_id === restaurant.restaurant_id) {
+      cart.items.forEach(i => cartQtyMap[i.item_id] = i.quantity);
+    }
+    const vegOnly = vegOnlyCheck.checked;
+    const filtered = menuItems.filter(m => {
+      if (activeCategory !== "all" && m.category !== activeCategory) return false;
+      if (vegOnly && !m.is_veg) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      menuGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>No dishes match your filter.</p></div>`;
+      return;
+    }
+
+    menuGrid.innerHTML = filtered.map(item => {
+      const qty = cartQtyMap[item.item_id] || 0;
+      const available = item.is_available && restaurant.is_open;
+      return `
+        <article class="menu-card ${item.is_available ? '' : 'unavailable'}">
+          <div>
+            <div class="flex-gap">
+              <span class="badge ${item.is_veg ? 'badge-veg' : 'badge-nonveg'}">${item.is_veg ? '● Veg' : '● Non-Veg'}</span>
+              ${item.is_bestseller ? '<span class="badge badge-best">★ Bestseller</span>' : ''}
+              ${!item.is_available ? '<span class="badge badge-closed">Sold Out</span>' : ''}
+            </div>
+            <h4 class="menu-card-title">${VoltBite.esc(item.name)}</h4>
+            <p class="menu-card-desc">${VoltBite.esc(item.description)}</p>
+            <div class="small muted mt-1">${VoltBite.esc(item.category)} · ${item.prep_time_mins}m prep · ${item.calories} kcal</div>
+          </div>
+          <div class="menu-card-foot">
+            <span class="menu-price">${VoltBite.money(item.price)}</span>
+            ${!available ? `<span class="small muted">${restaurant.is_open ? 'Unavailable' : 'Kitchen closed'}</span>` :
+              qty > 0 ? `
+                <div class="qty-control">
+                  <button class="qty-btn" data-qty-id="${VoltBite.esc(item.item_id)}" data-delta="-1">−</button>
+                  <span class="qty-val">${qty}</span>
+                  <button class="qty-btn" data-qty-id="${VoltBite.esc(item.item_id)}" data-delta="1">+</button>
+                </div>` : `
+                <button class="btn btn-primary btn-sm" data-add-id="${VoltBite.esc(item.item_id)}">+ Add</button>`
+            }
+          </div>
+        </article>`;
+    }).join("");
+
+    menuGrid.querySelectorAll("[data-add-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = menuItems.find(m => m.item_id === btn.dataset.addId);
+        if (item) VoltBite.addItem(restaurant, item);
+      });
+    });
+    menuGrid.querySelectorAll("[data-qty-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        VoltBite.changeQty(btn.dataset.qtyId, Number(btn.dataset.delta));
+      });
+    });
+  }
+
+  function renderCart() {
+    const cart = VoltBite.getCart();
+    if (!cart.items.length) {
+      clearCartBtn.style.display = "none";
+      cartBody.innerHTML = `<div class="empty-state" style="padding:28px 14px;"><div class="empty-icon">🧺</div><p class="small">Your cart is empty. Add your favorite dishes to start ordering.</p></div>`;
+      return;
+    }
+    clearCartBtn.style.display = "inline-flex";
+    const subtotal = VoltBite.cartSubtotal();
+    const diffRest = cart.restaurant_id !== restaurant.restaurant_id;
+    cartBody.innerHTML = `
+      <div class="small muted mb-2">From <strong>${VoltBite.esc(cart.restaurant_name)}</strong>${diffRest ? ' (different kitchen)' : ''}</div>
+      ${cart.items.map(i => `
+        <div class="cart-item-row">
+          <div>
+            <div style="font-weight:700;">${VoltBite.esc(i.name)}</div>
+            <div class="small muted">${VoltBite.money(i.price)} each</div>
+          </div>
+          <div class="qty-control">
+            <button class="qty-btn" data-cart-id="${VoltBite.esc(i.item_id)}" data-delta="-1">−</button>
+            <span class="qty-val">${i.quantity}</span>
+            <button class="qty-btn" data-cart-id="${VoltBite.esc(i.item_id)}" data-delta="1">+</button>
+          </div>
+        </div>
+      `).join("")}
+      <div class="summary-line mt-2"><span>Subtotal</span><strong>${VoltBite.money(subtotal)}</strong></div>
+      <div class="summary-line small muted"><span>Est. Delivery Fee</span><span>${VoltBite.money(cart.delivery_fee)}</span></div>
+      ${subtotal < cart.min_order ? `<div class="small mt-1" style="color:var(--amber);">Add ${VoltBite.money(cart.min_order - subtotal)} more to hit min order.</div>` : ''}
+      <a href="/checkout" class="btn btn-primary btn-block mt-3">Proceed to Checkout →</a>
+    `;
+
+    cartBody.querySelectorAll("[data-cart-id]").forEach(btn => {
+      btn.addEventListener("click", () => VoltBite.changeQty(btn.dataset.cartId, Number(btn.dataset.delta)));
+    });
+  }
+
+  async function loadData() {
+    try {
+      const data = await VoltBite.api(`/api/restaurants/${encodeURIComponent(restaurantId)}`);
+      restaurant = data.restaurant;
+      menuItems = data.menu_items || [];
+      categoryChips.innerHTML = `<button class="chip active" data-cat="all">All Dishes (${menuItems.length})</button>` +
+        (data.categories || []).map(c => `<button class="chip" data-cat="${VoltBite.esc(c)}">${VoltBite.esc(c)}</button>`).join("");
+      categoryChips.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          categoryChips.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeCategory = btn.dataset.cat;
+          renderMenu();
+        });
+      });
+      renderMenu();
+      renderCart();
+    } catch (err) {
+      menuGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>${VoltBite.esc(err.message)}</p></div>`;
+    }
+  }
+
+  clearCartBtn.addEventListener("click", () => VoltBite.clearCart());
+  vegOnlyCheck.addEventListener("change", renderMenu);
+  window.addEventListener("voltbite:cart-updated", () => {
+    renderMenu();
+    renderCart();
+  });
+
+  loadData();
+})();
+</script>
+{% endblock %}

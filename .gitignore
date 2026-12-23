@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+*.pem
+*.key
+instance/.secret_key
+
+# Local demo runtime artifacts (optional to exclude temporary files)
+instance/*.tmp
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

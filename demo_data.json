@@ -1,0 +1,1081 @@
+{
+  "users": [
+    {
+      "user_id": "usr-cust-001",
+      "email": "customer@voltbite.io",
+      "password_hash": "scrypt:32768:8:1$B3kBYg6Myi1UzKsa$de30bd073f856e5afcd25b983ea6b0e4a9c2637e6c17d589a974fe8726e5b4f4fae19bf04c475291568bd6bf46d7e7199d4c226c8a501ac0031815bdd0932dfa",
+      "full_name": "Aarav Sharma",
+      "phone": "+1-555-0142",
+      "role": "customer",
+      "restaurant_id": "",
+      "addresses": [
+        {
+          "id": "addr-1",
+          "label": "Home",
+          "line": "742 Evergreen Terrace, Apt 4B, Downtown",
+          "instructions": "Ring buzzer 4B and leave near lobby bench."
+        },
+        {
+          "id": "addr-2",
+          "label": "Tech Studio",
+          "line": "210 Innovation Blvd, Floor 6, Midtown",
+          "instructions": "Hand to front reception desk."
+        }
+      ],
+      "is_available": true,
+      "vehicle_type": "",
+      "earnings": 0.0,
+      "created_at": "2026-12-20T17:33:23.293058Z"
+    },
+    {
+      "user_id": "usr-rest-001",
+      "email": "kitchen@voltbite.io",
+      "password_hash": "scrypt:32768:8:1$B3kBYg6Myi1UzKsa$de30bd073f856e5afcd25b983ea6b0e4a9c2637e6c17d589a974fe8726e5b4f4fae19bf04c475291568bd6bf46d7e7199d4c226c8a501ac0031815bdd0932dfa",
+      "full_name": "Chef Maya Lin",
+      "phone": "+1-555-0188",
+      "role": "restaurant",
+      "restaurant_id": "rest-saffron",
+      "addresses": [],
+      "is_available": true,
+      "vehicle_type": "",
+      "earnings": 0.0,
+      "created_at": "2026-12-20T06:13:23.293058Z"
+    },
+    {
+      "user_id": "usr-rider-001",
+      "email": "rider@voltbite.io",
+      "password_hash": "scrypt:32768:8:1$B3kBYg6Myi1UzKsa$de30bd073f856e5afcd25b983ea6b0e4a9c2637e6c17d589a974fe8726e5b4f4fae19bf04c475291568bd6bf46d7e7199d4c226c8a501ac0031815bdd0932dfa",
+      "full_name": "Kabir Rao",
+      "phone": "+1-555-0193",
+      "role": "rider",
+      "restaurant_id": "",
+      "addresses": [],
+      "is_available": true,
+      "vehicle_type": "Electric Scooter",
+      "earnings": 148.5,
+      "created_at": "2026-12-21T00:33:23.293058Z"
+    },
+    {
+      "user_id": "usr-rider-002",
+      "email": "rider2@voltbite.io",
+      "password_hash": "scrypt:32768:8:1$B3kBYg6Myi1UzKsa$de30bd073f856e5afcd25b983ea6b0e4a9c2637e6c17d589a974fe8726e5b4f4fae19bf04c475291568bd6bf46d7e7199d4c226c8a501ac0031815bdd0932dfa",
+      "full_name": "Zoya Khan",
+      "phone": "+1-555-0175",
+      "role": "rider",
+      "restaurant_id": "",
+      "addresses": [],
+      "is_available": true,
+      "vehicle_type": "E-Bike",
+      "earnings": 96.25,
+      "created_at": "2026-12-21T13:53:23.293058Z"
+    },
+    {
+      "user_id": "usr-admin-001",
+      "email": "admin@voltbite.io",
+      "password_hash": "scrypt:32768:8:1$B3kBYg6Myi1UzKsa$de30bd073f856e5afcd25b983ea6b0e4a9c2637e6c17d589a974fe8726e5b4f4fae19bf04c475291568bd6bf46d7e7199d4c226c8a501ac0031815bdd0932dfa",
+      "full_name": "Elena Vance",
+      "phone": "+1-555-0100",
+      "role": "admin",
+      "restaurant_id": "",
+      "addresses": [],
+      "is_available": true,
+      "vehicle_type": "",
+      "earnings": 0.0,
+      "created_at": "2026-12-18T17:33:23.294083Z"
+    }
+  ],
+  "restaurants": [
+    {
+      "restaurant_id": "rest-saffron",
+      "name": "Spice Saffron Kitchen",
+      "cuisine": "Indian",
+      "description": "Slow-simmered royal curries, charcoal tandoor classics, and aromatic saffron biryanis crafted fresh to order.",
+      "address": "88 Spice Market Way, Midtown",
+      "phone": "+1-555-0211",
+      "rating": 4.9,
+      "review_count": 342,
+      "delivery_time_mins": 28,
+      "delivery_fee": 2.99,
+      "min_order": 12.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-indian.jpg",
+      "owner_id": "usr-rest-001",
+      "tags": [
+        "Bestseller",
+        "Tandoor",
+        "Halal"
+      ],
+      "featured": true,
+      "created_at": "2026-12-20T06:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "name": "Napoli Woodfire Lab",
+      "cuisine": "Italian",
+      "description": "72-hour fermented Neapolitan pizzas blistered at 900\u00b0F alongside handmade truffle pasta and creamy burrata.",
+      "address": "142 Artisan Lane, Arts District",
+      "phone": "+1-555-0224",
+      "rating": 4.8,
+      "review_count": 289,
+      "delivery_time_mins": 24,
+      "delivery_fee": 3.49,
+      "min_order": 14.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-italian.jpg",
+      "owner_id": "usr-admin-001",
+      "tags": [
+        "Wood-Fired",
+        "Artisan",
+        "Veg Friendly"
+      ],
+      "featured": true,
+      "created_at": "2026-12-20T09:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "name": "Kuro Ramen & Sushi",
+      "cuisine": "Asian",
+      "description": "Rich 18-hour tonkotsu broths, hand-torched aburi sushi rolls, and crispy umami starters straight from the izakaya bar.",
+      "address": "305 Lantern Plaza, Westside",
+      "phone": "+1-555-0237",
+      "rating": 4.7,
+      "review_count": 216,
+      "delivery_time_mins": 30,
+      "delivery_fee": 2.49,
+      "min_order": 15.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-asian.jpg",
+      "owner_id": "usr-admin-001",
+      "tags": [
+        "Ramen",
+        "Fresh Sushi",
+        "Late Night"
+      ],
+      "featured": true,
+      "created_at": "2026-12-20T12:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "name": "Ember Smash Burgers",
+      "cuisine": "Burgers",
+      "description": "Crispy-edge prime smash burgers on toasted brioche, house comeback sauce, loaded truffle fries, and thick shakes.",
+      "address": "19 Foundry Street, SoHo",
+      "phone": "+1-555-0249",
+      "rating": 4.6,
+      "review_count": 418,
+      "delivery_time_mins": 20,
+      "delivery_fee": 1.99,
+      "min_order": 10.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-burger.jpg",
+      "owner_id": "usr-admin-001",
+      "tags": [
+        "Fastest",
+        "Smash Style",
+        "Combo Deals"
+      ],
+      "featured": true,
+      "created_at": "2026-12-20T16:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-verdant",
+      "name": "Verdant Bowl Co.",
+      "cuisine": "Healthy",
+      "description": "Farm-to-bowl Mediterranean greens, grilled herb proteins, roasted ancient grains, and cold-pressed citrus dressings.",
+      "address": "412 Greenway Ave, Harborfront",
+      "phone": "+1-555-0263",
+      "rating": 4.8,
+      "review_count": 174,
+      "delivery_time_mins": 22,
+      "delivery_fee": 2.99,
+      "min_order": 12.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-healthy.jpg",
+      "owner_id": "usr-admin-001",
+      "tags": [
+        "High Protein",
+        "Gluten-Free",
+        "Organic"
+      ],
+      "featured": false,
+      "created_at": "2026-12-20T21:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-cocoa",
+      "name": "Velvet Cocoa Patisserie",
+      "cuisine": "Desserts",
+      "description": "Small-batch Belgian lava cakes, pistachio tiramisu jars, artisan croissants, and ceremonial iced matcha lattes.",
+      "address": "56 Patisserie Row, Old Quarter",
+      "phone": "+1-555-0281",
+      "rating": 4.9,
+      "review_count": 265,
+      "delivery_time_mins": 18,
+      "delivery_fee": 1.99,
+      "min_order": 8.0,
+      "is_open": true,
+      "image_url": "/static/images/rest-dessert.svg",
+      "owner_id": "usr-admin-001",
+      "tags": [
+        "Sweet Tooth",
+        "Matcha",
+        "Artisan Bakery"
+      ],
+      "featured": false,
+      "created_at": "2026-12-21T02:13:23.294083Z"
+    }
+  ],
+  "menu_items": [
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-1",
+      "name": "Royal Butter Chicken",
+      "description": "Char-grilled chicken thighs simmered in velvety tomato-cashew cream finished with smoked kasuri methi.",
+      "category": "Mains",
+      "price": 16.99,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 16,
+      "calories": 640,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-2",
+      "name": "Hyderabadi Dum Biryani",
+      "description": "Aged basmati rice sealed with saffron, caramelized shallots, mint, and slow-cooked spiced chicken. Served with raita.",
+      "category": "Biryani",
+      "price": 18.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 18,
+      "calories": 720,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-3",
+      "name": "Paneer Tikka Masala",
+      "description": "Tandoor-roasted cottage cheese cubes folded into a vibrant spiced onion-tomato masala gravy.",
+      "category": "Mains",
+      "price": 15.49,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 14,
+      "calories": 580,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-4",
+      "name": "Smoked Dal Makhani",
+      "description": "Whole black lentils slow-cooked overnight with cultured butter, ginger, and heirloom spices.",
+      "category": "Mains",
+      "price": 13.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 12,
+      "calories": 490,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-5",
+      "name": "Garlic Truffle Naan",
+      "description": "Fluffy clay-oven flatbread brushed with roasted garlic butter, flaky sea salt, and fresh cilantro.",
+      "category": "Breads",
+      "price": 4.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 6,
+      "calories": 280,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-saffron",
+      "item_id": "itm-saf-6",
+      "name": "Mango Cardamom Lassi",
+      "description": "Thick Alphonso mango yogurt smoothie lightly scented with crushed green cardamom.",
+      "category": "Drinks",
+      "price": 5.49,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 3,
+      "calories": 230,
+      "updated_at": "2026-12-22T08:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "item_id": "itm-nap-1",
+      "name": "Burrata Margherita Pizza",
+      "description": "San Marzano DOP tomato base, charred crust, sweet basil oil, and whole pugliese burrata finished after baking.",
+      "category": "Woodfire Pizza",
+      "price": 17.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 12,
+      "calories": 690,
+      "updated_at": "2026-12-22T09:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "item_id": "itm-nap-2",
+      "name": "Hot Honey Pepperoni",
+      "description": "Crispy cup-and-char pepperoni, smoked provolone, Calabrian chili hot honey drizzle.",
+      "category": "Woodfire Pizza",
+      "price": 19.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 13,
+      "calories": 790,
+      "updated_at": "2026-12-22T09:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "item_id": "itm-nap-3",
+      "name": "Wild Mushroom Truffle Pasta",
+      "description": "Fresh tagliatelle tossed with roasted cremini, black truffle butter, aged Parmigiano, and thyme.",
+      "category": "Pasta",
+      "price": 18.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 15,
+      "calories": 620,
+      "updated_at": "2026-12-22T09:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "item_id": "itm-nap-4",
+      "name": "Crispy Garlic Rosemary Knots",
+      "description": "Golden baked dough knots served warm with roasted garlic herb dip and marinara.",
+      "category": "Starters",
+      "price": 7.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 8,
+      "calories": 380,
+      "updated_at": "2026-12-22T09:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-napoli",
+      "item_id": "itm-nap-5",
+      "name": "Blood Orange Spritz",
+      "description": "Sparkling Sicilian blood orange soda with rosemary garnish and crushed ice.",
+      "category": "Drinks",
+      "price": 4.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 2,
+      "calories": 120,
+      "updated_at": "2026-12-22T09:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "item_id": "itm-kur-1",
+      "name": "Black Garlic Tonkotsu Ramen",
+      "description": "18-hour creamy pork broth, charred chashu, jammy ajitama egg, wood ear mushrooms, scallions, and mayu oil.",
+      "category": "Ramen",
+      "price": 17.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 14,
+      "calories": 680,
+      "updated_at": "2026-12-22T11:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "item_id": "itm-kur-2",
+      "name": "Spicy Miso Vegan Ramen",
+      "description": "Roasted sesame-chili miso broth, crispy tofu, sweet corn, bok choy, and bamboo shoots.",
+      "category": "Ramen",
+      "price": 15.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 12,
+      "calories": 540,
+      "updated_at": "2026-12-22T11:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "item_id": "itm-kur-3",
+      "name": "Dragon Salmon Roll (8 pcs)",
+      "description": "Tempura shrimp, cucumber, avocado, topped with flame-seared salmon and yuzu spicy mayo.",
+      "category": "Sushi",
+      "price": 16.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 11,
+      "calories": 460,
+      "updated_at": "2026-12-22T11:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "item_id": "itm-kur-4",
+      "name": "Crispy Chicken Gyoza (6 pcs)",
+      "description": "Pan-seared dumplings with savory ginger-garlic dipping soy sauce.",
+      "category": "Starters",
+      "price": 8.49,
+      "is_veg": false,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 9,
+      "calories": 350,
+      "updated_at": "2026-12-22T11:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-kuro",
+      "item_id": "itm-kur-5",
+      "name": "Yuzu Green Tea Cooler",
+      "description": "Chilled Japanese sencha whisked with bright yuzu citrus puree.",
+      "category": "Drinks",
+      "price": 4.49,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 2,
+      "calories": 95,
+      "updated_at": "2026-12-22T11:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "item_id": "itm-smb-1",
+      "name": "Double Ember Smashburger",
+      "description": "Two lacy-edged beef patties, melted aged cheddar, caramelized onions, pickles, and signature Volt sauce.",
+      "category": "Burgers",
+      "price": 13.99,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 10,
+      "calories": 760,
+      "updated_at": "2026-12-22T13:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "item_id": "itm-smb-2",
+      "name": "Nashville Hot Crispy Chicken",
+      "description": "Buttermilk fried chicken thigh dusted in cayenne spice, creamy slaw, bread-and-butter pickles on brioche.",
+      "category": "Burgers",
+      "price": 13.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 11,
+      "calories": 720,
+      "updated_at": "2026-12-22T13:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "item_id": "itm-smb-3",
+      "name": "Portobello Truffle Melt",
+      "description": "Seared garlic portobello cap, Swiss cheese, crispy shallots, roasted garlic aioli.",
+      "category": "Burgers",
+      "price": 12.99,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 9,
+      "calories": 540,
+      "updated_at": "2026-12-22T13:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "item_id": "itm-smb-4",
+      "name": "Parmesan Truffle Fries",
+      "description": "Double-fried golden shoestring potatoes tossed in white truffle oil, parsley, and grated parmesan.",
+      "category": "Sides",
+      "price": 6.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 6,
+      "calories": 420,
+      "updated_at": "2026-12-22T13:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-smash",
+      "item_id": "itm-smb-5",
+      "name": "Salted Caramel Shake",
+      "description": "Hand-spun vanilla bean custard blended with sea salt caramel swirl.",
+      "category": "Drinks",
+      "price": 6.49,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 4,
+      "calories": 490,
+      "updated_at": "2026-12-22T13:13:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-verdant",
+      "item_id": "itm-vrd-1",
+      "name": "Mediterranean Harvest Bowl",
+      "description": "Grilled lemon-herb chicken, warm quinoa, roasted chickpeas, avocado, whipped feta, and tahini drizzle.",
+      "category": "Bowls",
+      "price": 15.49,
+      "is_veg": false,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 9,
+      "calories": 540,
+      "updated_at": "2026-12-22T14:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-verdant",
+      "item_id": "itm-vrd-2",
+      "name": "Crispy Falafel Goddess Bowl",
+      "description": "Herb falafel, pickled red onion, Persian cucumber, charred corn, hummus, and green herb dressing.",
+      "category": "Bowls",
+      "price": 13.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 8,
+      "calories": 510,
+      "updated_at": "2026-12-22T14:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-verdant",
+      "item_id": "itm-vrd-3",
+      "name": "Charred Salmon Citrus Salad",
+      "description": "Wild Atlantic salmon, baby arugula, blood orange segments, toasted almonds, champagne vinaigrette.",
+      "category": "Salads",
+      "price": 17.99,
+      "is_veg": false,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 10,
+      "calories": 470,
+      "updated_at": "2026-12-22T14:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-verdant",
+      "item_id": "itm-vrd-4",
+      "name": "Ginger Turmeric Glow Juice",
+      "description": "Cold-pressed carrot, pineapple, fresh ginger root, turmeric, and black pepper.",
+      "category": "Drinks",
+      "price": 6.49,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 3,
+      "calories": 140,
+      "updated_at": "2026-12-22T14:53:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-cocoa",
+      "item_id": "itm-coc-1",
+      "name": "Warm Belgian Lava Cake",
+      "description": "70% dark chocolate ganache core with crisp exterior, served with vanilla bean mascarpone cream.",
+      "category": "Cakes",
+      "price": 9.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 8,
+      "calories": 480,
+      "updated_at": "2026-12-22T16:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-cocoa",
+      "item_id": "itm-coc-2",
+      "name": "Sicilian Pistachio Tiramisu",
+      "description": "Espresso-soaked savoiardi layered with silky roasted pistachio mascarpone and crushed nuts.",
+      "category": "Jars",
+      "price": 8.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 4,
+      "calories": 410,
+      "updated_at": "2026-12-22T16:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-cocoa",
+      "item_id": "itm-coc-3",
+      "name": "Mixed Berry Mille-Feuille",
+      "description": "Caramelized puff pastry stacked with Madagascar vanilla diplomat cream and fresh seasonal berries.",
+      "category": "Pastries",
+      "price": 8.49,
+      "is_veg": true,
+      "is_bestseller": false,
+      "is_available": true,
+      "prep_time_mins": 5,
+      "calories": 360,
+      "updated_at": "2026-12-22T16:33:23.294083Z"
+    },
+    {
+      "restaurant_id": "rest-cocoa",
+      "item_id": "itm-coc-4",
+      "name": "Iced Ceremonial Matcha Latte",
+      "description": "First-harvest Uji matcha double-whisked over oat milk and pure cane nectar.",
+      "category": "Drinks",
+      "price": 5.99,
+      "is_veg": true,
+      "is_bestseller": true,
+      "is_available": true,
+      "prep_time_mins": 3,
+      "calories": 150,
+      "updated_at": "2026-12-22T16:33:23.294083Z"
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "ord-1001",
+      "order_number": "VB-1001",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-saffron",
+      "restaurant_name": "Spice Saffron Kitchen",
+      "rider_id": "",
+      "rider_name": "",
+      "items": [
+        {
+          "item_id": "itm-saf-1",
+          "name": "Royal Butter Chicken",
+          "price": 16.99,
+          "quantity": 1
+        },
+        {
+          "item_id": "itm-saf-5",
+          "name": "Garlic Truffle Naan",
+          "price": 4.99,
+          "quantity": 2
+        }
+      ],
+      "subtotal": 26.97,
+      "delivery_fee": 2.99,
+      "tax": 2.16,
+      "discount": 5.39,
+      "total": 26.73,
+      "promo_code": "VOLT20",
+      "payment_method": "UPI / Instant Pay",
+      "delivery_address": "742 Evergreen Terrace, Apt 4B, Downtown",
+      "notes": "Medium spice please, extra mint chutney.",
+      "status": "PLACED",
+      "rating": null,
+      "review_text": "",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-23T17:29:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        }
+      ],
+      "created_at": "2026-12-23T17:29:23.294083Z",
+      "updated_at": "2026-12-23T17:29:23.294083Z"
+    },
+    {
+      "order_id": "ord-1002",
+      "order_number": "VB-1002",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-saffron",
+      "restaurant_name": "Spice Saffron Kitchen",
+      "rider_id": "",
+      "rider_name": "",
+      "items": [
+        {
+          "item_id": "itm-saf-2",
+          "name": "Hyderabadi Dum Biryani",
+          "price": 18.49,
+          "quantity": 1
+        },
+        {
+          "item_id": "itm-saf-6",
+          "name": "Mango Cardamom Lassi",
+          "price": 5.49,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 23.98,
+      "delivery_fee": 2.99,
+      "tax": 1.92,
+      "discount": 0.0,
+      "total": 28.89,
+      "promo_code": "",
+      "payment_method": "Credit Card",
+      "delivery_address": "210 Innovation Blvd, Floor 6, Midtown",
+      "notes": "Please include wooden cutlery.",
+      "status": "READY_FOR_PICKUP",
+      "rating": null,
+      "review_text": "",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-23T17:07:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        },
+        {
+          "status": "CONFIRMED",
+          "timestamp": "2026-12-23T17:09:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Chef Maya Lin",
+          "note": "Accepted by kitchen."
+        },
+        {
+          "status": "PREPARING",
+          "timestamp": "2026-12-23T17:14:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Chef Maya Lin",
+          "note": "Cooking fresh on the tandoor."
+        },
+        {
+          "status": "READY_FOR_PICKUP",
+          "timestamp": "2026-12-23T17:27:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Chef Maya Lin",
+          "note": "Sealed hot and waiting at dispatch counter."
+        }
+      ],
+      "created_at": "2026-12-23T17:07:23.294083Z",
+      "updated_at": "2026-12-23T17:27:23.294083Z"
+    },
+    {
+      "order_id": "ord-1003",
+      "order_number": "VB-1003",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-napoli",
+      "restaurant_name": "Napoli Woodfire Lab",
+      "rider_id": "usr-rider-001",
+      "rider_name": "Kabir Rao",
+      "items": [
+        {
+          "item_id": "itm-nap-1",
+          "name": "Burrata Margherita Pizza",
+          "price": 17.99,
+          "quantity": 1
+        },
+        {
+          "item_id": "itm-nap-4",
+          "name": "Crispy Garlic Rosemary Knots",
+          "price": 7.99,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 25.98,
+      "delivery_fee": 0.0,
+      "tax": 2.08,
+      "discount": 3.49,
+      "total": 28.06,
+      "promo_code": "FREEDEL",
+      "payment_method": "Apple Pay",
+      "delivery_address": "742 Evergreen Terrace, Apt 4B, Downtown",
+      "notes": "Keep pizza box flat!",
+      "status": "OUT_FOR_DELIVERY",
+      "rating": null,
+      "review_text": "",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-23T17:01:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        },
+        {
+          "status": "CONFIRMED",
+          "timestamp": "2026-12-23T17:03:23.294083Z",
+          "actor_role": "admin",
+          "actor_name": "Elena Vance",
+          "note": "Confirmed by woodfire kitchen."
+        },
+        {
+          "status": "PREPARING",
+          "timestamp": "2026-12-23T17:09:23.294083Z",
+          "actor_role": "admin",
+          "actor_name": "Elena Vance",
+          "note": "Baking at 900\u00b0F."
+        },
+        {
+          "status": "READY_FOR_PICKUP",
+          "timestamp": "2026-12-23T17:19:23.294083Z",
+          "actor_role": "admin",
+          "actor_name": "Elena Vance",
+          "note": "Ready for rider pickup."
+        },
+        {
+          "status": "PICKED_UP",
+          "timestamp": "2026-12-23T17:23:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Kabir Rao",
+          "note": "Picked up in insulated thermal bag."
+        },
+        {
+          "status": "OUT_FOR_DELIVERY",
+          "timestamp": "2026-12-23T17:27:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Kabir Rao",
+          "note": "En route \u2014 ETA 5 mins."
+        }
+      ],
+      "created_at": "2026-12-23T17:01:23.294083Z",
+      "updated_at": "2026-12-23T17:27:23.294083Z"
+    },
+    {
+      "order_id": "ord-1004",
+      "order_number": "VB-1004",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-kuro",
+      "restaurant_name": "Kuro Ramen & Sushi",
+      "rider_id": "usr-rider-001",
+      "rider_name": "Kabir Rao",
+      "items": [
+        {
+          "item_id": "itm-kur-1",
+          "name": "Black Garlic Tonkotsu Ramen",
+          "price": 17.49,
+          "quantity": 1
+        },
+        {
+          "item_id": "itm-kur-3",
+          "name": "Dragon Salmon Roll (8 pcs)",
+          "price": 16.49,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 33.98,
+      "delivery_fee": 2.49,
+      "tax": 2.72,
+      "discount": 0.0,
+      "total": 39.19,
+      "promo_code": "",
+      "payment_method": "Credit Card",
+      "delivery_address": "742 Evergreen Terrace, Apt 4B, Downtown",
+      "notes": "Extra chili oil packets.",
+      "status": "DELIVERED",
+      "rating": 5,
+      "review_text": "Broth arrived piping hot and the salmon roll was spotless!",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-23T14:33:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        },
+        {
+          "status": "CONFIRMED",
+          "timestamp": "2026-12-23T14:37:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Kuro Ramen Kitchen",
+          "note": "Order accepted."
+        },
+        {
+          "status": "PREPARING",
+          "timestamp": "2026-12-23T14:43:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Kuro Ramen Kitchen",
+          "note": "Broth and sushi roll in progress."
+        },
+        {
+          "status": "READY_FOR_PICKUP",
+          "timestamp": "2026-12-23T14:58:23.294083Z",
+          "actor_role": "restaurant",
+          "actor_name": "Kuro Ramen Kitchen",
+          "note": "Packed with spill-proof broth lid."
+        },
+        {
+          "status": "PICKED_UP",
+          "timestamp": "2026-12-23T15:03:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Kabir Rao",
+          "note": "Picked up from Lantern Plaza."
+        },
+        {
+          "status": "OUT_FOR_DELIVERY",
+          "timestamp": "2026-12-23T15:09:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Kabir Rao",
+          "note": "Heading to Downtown."
+        },
+        {
+          "status": "DELIVERED",
+          "timestamp": "2026-12-23T15:18:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Kabir Rao",
+          "note": "Delivered at doorstep."
+        }
+      ],
+      "created_at": "2026-12-23T14:33:23.294083Z",
+      "updated_at": "2026-12-23T15:18:23.294083Z"
+    },
+    {
+      "order_id": "ord-1005",
+      "order_number": "VB-1005",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-smash",
+      "restaurant_name": "Ember Smash Burgers",
+      "rider_id": "usr-rider-002",
+      "rider_name": "Zoya Khan",
+      "items": [
+        {
+          "item_id": "itm-smb-1",
+          "name": "Double Ember Smashburger",
+          "price": 13.99,
+          "quantity": 2
+        },
+        {
+          "item_id": "itm-smb-4",
+          "name": "Parmesan Truffle Fries",
+          "price": 6.99,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 34.97,
+      "delivery_fee": 1.99,
+      "tax": 2.8,
+      "discount": 5.0,
+      "total": 34.76,
+      "promo_code": "FIRST50",
+      "payment_method": "UPI / Instant Pay",
+      "delivery_address": "210 Innovation Blvd, Floor 6, Midtown",
+      "notes": "",
+      "status": "DELIVERED",
+      "rating": 5,
+      "review_text": "Super fast delivery and fries stayed crispy.",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-22T17:33:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        },
+        {
+          "status": "DELIVERED",
+          "timestamp": "2026-12-22T18:01:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Zoya Khan",
+          "note": "Delivered to Midtown reception."
+        }
+      ],
+      "created_at": "2026-12-22T17:33:23.294083Z",
+      "updated_at": "2026-12-22T18:01:23.294083Z"
+    },
+    {
+      "order_id": "ord-1006",
+      "order_number": "VB-1006",
+      "customer_id": "usr-cust-001",
+      "customer_name": "Aarav Sharma",
+      "customer_phone": "+1-555-0142",
+      "restaurant_id": "rest-saffron",
+      "restaurant_name": "Spice Saffron Kitchen",
+      "rider_id": "usr-rider-002",
+      "rider_name": "Zoya Khan",
+      "items": [
+        {
+          "item_id": "itm-saf-3",
+          "name": "Paneer Tikka Masala",
+          "price": 15.49,
+          "quantity": 1
+        },
+        {
+          "item_id": "itm-saf-4",
+          "name": "Smoked Dal Makhani",
+          "price": 13.99,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 29.48,
+      "delivery_fee": 2.99,
+      "tax": 2.36,
+      "discount": 0.0,
+      "total": 34.83,
+      "promo_code": "",
+      "payment_method": "Credit Card",
+      "delivery_address": "742 Evergreen Terrace, Apt 4B, Downtown",
+      "notes": "",
+      "status": "DELIVERED",
+      "rating": 4,
+      "review_text": "Rich creamy dal and generous portions.",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "timestamp": "2026-12-21T17:33:23.294083Z",
+          "actor_role": "customer",
+          "actor_name": "Aarav Sharma",
+          "note": "Order placed successfully."
+        },
+        {
+          "status": "DELIVERED",
+          "timestamp": "2026-12-21T18:05:23.294083Z",
+          "actor_role": "rider",
+          "actor_name": "Zoya Khan",
+          "note": "Delivered successfully."
+        }
+      ],
+      "created_at": "2026-12-21T17:33:23.294083Z",
+      "updated_at": "2026-12-21T18:05:23.294083Z"
+    }
+  ],
+  "notifications": [
+    {
+      "notification_id": "ntf-seed-001",
+      "order_id": "ord-1001",
+      "order_number": "VB-1001",
+      "event_type": "ORDER_PLACED",
+      "subject": "New Order VB-1001 Placed",
+      "message": "Order VB-1001 from Spice Saffron Kitchen ($26.73) has been queued for kitchen confirmation.",
+      "recipient_role": "restaurant",
+      "channel": "SNS",
+      "delivery_mode": "local_simulated",
+      "sns_message_id": "sim-sns-seed-001",
+      "status": "SIMULATED_SENT",
+      "created_at": "2026-12-23T17:29:23.294083Z"
+    },
+    {
+      "notification_id": "ntf-seed-002",
+      "order_id": "ord-1002",
+      "order_number": "VB-1002",
+      "event_type": "ORDER_READY_FOR_PICKUP",
+      "subject": "Pickup Alert: VB-1002 Ready",
+      "message": "Order VB-1002 at Spice Saffron Kitchen is packed hot and ready for rider dispatch.",
+      "recipient_role": "rider",
+      "channel": "SNS",
+      "delivery_mode": "local_simulated",
+      "sns_message_id": "sim-sns-seed-002",
+      "status": "SIMULATED_SENT",
+      "created_at": "2026-12-23T17:27:23.294083Z"
+    },
+    {
+      "notification_id": "ntf-seed-003",
+      "order_id": "ord-1003",
+      "order_number": "VB-1003",
+      "event_type": "ORDER_OUT_FOR_DELIVERY",
+      "subject": "VB-1003 Out for Delivery",
+      "message": "Rider Kabir Rao is en route from Napoli Woodfire Lab with your order VB-1003.",
+      "recipient_role": "customer",
+      "channel": "SNS",
+      "delivery_mode": "local_simulated",
+      "sns_message_id": "sim-sns-seed-003",
+      "status": "SIMULATED_SENT",
+      "created_at": "2026-12-23T17:27:23.294083Z"
+    }
+  ]
+}

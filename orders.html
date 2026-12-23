@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Live Order Tracking — VoltBite{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Order Tracking &amp; History</h1>
+      <p class="page-subtitle">Real-time synchronization across kitchen preparation, rider dispatch, and delivery.</p>
+    </div>
+    <div class="flex-gap">
+      <span class="live-indicator"><span class="mode-dot"></span> Live Auto-Sync (5s)</span>
+      <button class="btn btn-outline btn-sm" id="refreshOrdersBtn">Refresh</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="chip-row" id="orderFilterChips">
+      <button class="chip active" data-filter="all">All Orders</button>
+      <button class="chip" data-filter="active">Active</button>
+      <button class="chip" data-filter="DELIVERED">Delivered</button>
+      <button class="chip" data-filter="CANCELLED">Cancelled</button>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">+ Order More Food</a>
+  </div>
+
+  <div id="ordersList">
+    <div class="panel">Loading your orders…</div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal-backdrop" id="reviewModal">
+  <div class="modal-card">
+    <div class="flex-between mb-2">
+      <h3 style="margin:0;">Rate Your Delivery</h3>
+      <button class="icon-btn" id="closeReviewModal">✕</button>
+    </div>
+    <p class="small muted" id="reviewOrderLabel"></p>
+    <form class="form-grid" id="reviewForm">
+      <input type="hidden" id="reviewOrderId">
+      <div class="field">
+        <label>Your Rating</label>
+        <div class="star-picker" id="starPicker">
+          <button type="button" class="star-btn active" data-star="1">★</button>
+          <button type="button" class="star-btn active" data-star="2">★</button>
+          <button type="button" class="star-btn active" data-star="3">★</button>
+          <button type="button" class="star-btn active" data-star="4">★</button>
+          <button type="button" class="star-btn active" data-star="5">★</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="reviewText">Share feedback (optional)</label>
+        <textarea id="reviewText" class="textarea-input" placeholder="How was the food quality, packaging, and speed?"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Submit Rating</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const STEPS = ["PLACED", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERED"];
+  const STEP_LABELS = ["Placed", "Confirmed", "Preparing", "Ready", "On The Way", "Delivered"];
+  let allOrders = [];
+  let filter = "all";
+  let selectedRating = 5;
+
+  function stepIndex(status) {
+    if (status === "PICKED_UP") return 4;
+    return STEPS.indexOf(status);
+  }
+
+  function renderOrders() {
+    const container = document.getElementById("ordersList");
+    const list = allOrders.filter(o => {
+      if (filter === "all") return true;
+      if (filter === "active") return !["DELIVERED", "CANCELLED"].includes(o.status);
+      return o.status === filter;
+    });
+
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><h3>No orders in this view</h3><p class="muted">Start a fresh order from any featured kitchen.</p><a href="/" class="btn btn-primary mt-2">Explore Kitchens</a></div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(o => {
+      const curIdx = stepIndex(o.status);
+      const isCancelled = o.status === "CANCELLED";
+      const canCancel = ["PLACED", "CONFIRMED"].includes(o.status) && document.body.dataset.role === "customer";
+      const canReview = o.status === "DELIVERED" && o.rating == null && document.body.dataset.role === "customer";
+
+      return `
+        <article class="order-card">
+          <div class="order-head">
+            <div>
+              <div class="flex-gap">
+                <strong style="font-size:1.12rem;">${VoltBite.esc(o.order_number)}</strong>
+                <span class="badge status-${VoltBite.esc(o.status)}">${VoltBite.esc(VoltBite.humanStatus(o.status))}</span>
+                <span class="small muted">${VoltBite.timeAgo(o.created_at)}</span>
+              </div>
+              <div class="small muted mt-1">
+                <strong>${VoltBite.esc(o.restaurant_name)}</strong> · ${VoltBite.esc(o.payment_method)}
+                ${o.rider_name ? `· Rider: <strong>${VoltBite.esc(o.rider_name)}</strong>` : ""}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:1.25rem; font-weight:800;">${VoltBite.money(o.total)}</div>
+              ${o.promo_code ? `<div class="small" style="color:var(--emerald);">Promo ${VoltBite.esc(o.promo_code)} applied</div>` : ""}
+            </div>
+          </div>
+
+          ${!isCancelled ? `
+            <div class="order-progress">
+              ${STEPS.map((st, idx) => `
+                <div class="progress-step ${idx < curIdx || o.status === 'DELIVERED' ? 'done' : idx === curIdx ? 'current' : ''}">
+                  <div class="progress-dot">${idx < curIdx || o.status === 'DELIVERED' ? '✓' : idx + 1}</div>
+                  <div class="progress-label">${STEP_LABELS[idx]}</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `<div class="note-card mt-2" style="background:#fef2f2; border-color:#fecaca; color:#991b1b;">This order was cancelled.</div>`}
+
+          <div class="small mt-2">
+            <strong>Items:</strong>
+            ${(o.items || []).map(i => `${i.quantity}× ${VoltBite.esc(i.name)}`).join(", ")}
+          </div>
+          <div class="small muted mt-1"><strong>Deliver to:</strong> ${VoltBite.esc(o.delivery_address)}</div>
+          ${o.notes ? `<div class="small muted mt-1"><strong>Note:</strong> ${VoltBite.esc(o.notes)}</div>` : ""}
+
+          ${o.rating != null ? `
+            <div class="note-card mt-2" style="background:var(--emerald-soft); border-color:#a7f3d0;">
+              <strong>Your rating: ${"★".repeat(o.rating)}${"☆".repeat(5 - o.rating)}</strong>
+              ${o.review_text ? `<p>${VoltBite.esc(o.review_text)}</p>` : ""}
+            </div>
+          ` : ""}
+
+          <div class="timeline-list">
+            ${(o.timeline || []).slice(-4).map(t => `
+              <div class="timeline-item">
+                <span><strong>${VoltBite.esc(VoltBite.humanStatus(t.status))}</strong> — ${VoltBite.esc(t.note)} <span class="muted">(${VoltBite.esc(t.actor_name)})</span></span>
+                <span class="muted">${VoltBite.timeAgo(t.timestamp)}</span>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="flex-gap mt-3">
+            ${canCancel ? `<button class="btn btn-danger btn-sm" data-cancel-id="${VoltBite.esc(o.order_id)}">Cancel Order</button>` : ""}
+            ${canReview ? `<button class="btn btn-primary btn-sm" data-review-id="${VoltBite.esc(o.order_id)}" data-review-num="${VoltBite.esc(o.order_number)}">Rate Delivery ★</button>` : ""}
+            <a href="/restaurants/${encodeURIComponent(o.restaurant_id)}" class="btn btn-outline btn-sm">View Kitchen</a>
+          </div>
+        </article>`;
+    }).join("");
+
+    container.querySelectorAll("[data-cancel-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Cancel this order?")) return;
+        try {
+          const data = await VoltBite.api(`/api/orders/${encodeURIComponent(btn.dataset.cancelId)}/cancel`, {
+            method: "POST",
+            body: { reason: "Customer cancelled via order tracker." },
+          });
+          VoltBite.toast(data.message, "info");
+          loadOrders();
+        } catch (err) {
+          VoltBite.toast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-review-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("reviewOrderId").value = btn.dataset.reviewId;
+        document.getElementById("reviewOrderLabel").textContent = `Order ${btn.dataset.reviewNum}`;
+        document.getElementById("reviewText").value = "";
+        setStars(5);
+        document.getElementById("reviewModal").classList.add("open");
+      });
+    });
+  }
+
+  function setStars(val) {
+    selectedRating = val;
+    document.querySelectorAll(".star-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.star) <= val);
+    });
+  }
+
+  async function loadOrders() {
+    try {
+      const data = await VoltBite.api("/api/orders");
+      allOrders = data.orders || [];
+      renderOrders();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  }
+
+  document.querySelectorAll("#orderFilterChips .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#orderFilterChips .chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      filter = btn.dataset.filter;
+      renderOrders();
+    });
+  });
+
+  document.querySelectorAll(".star-btn").forEach(btn => {
+    btn.addEventListener("click", () => setStars(Number(btn.dataset.star)));
+  });
+
+  document.getElementById("closeReviewModal").addEventListener("click", () => {
+    document.getElementById("reviewModal").classList.remove("open");
+  });
+
+  document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const oid = document.getElementById("reviewOrderId").value;
+    try {
+      const data = await VoltBite.api(`/api/orders/${encodeURIComponent(oid)}/review`, {
+        method: "POST",
+        body: {
+          rating: selectedRating,
+          review_text: document.getElementById("reviewText").value.trim(),
+        },
+      });
+      VoltBite.toast(data.message, "success");
+      document.getElementById("reviewModal").classList.remove("open");
+      loadOrders();
+    } catch (err) {
+      VoltBite.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("refreshOrdersBtn").addEventListener("click", loadOrders);
+  loadOrders();
+  setInterval(() => {
+    if (!document.hidden) loadOrders();
+  }, 5000);
+})();
+</script>
+{% endblock %}
